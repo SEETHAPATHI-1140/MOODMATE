@@ -5,6 +5,7 @@ backend/**/*.pyc
 backend/*.db
 backend/*.sqlite3
 backend/.env
+backend/ml/model_artifacts/model.joblib
 backend/ml/model_artifacts/*.pkl
 backend/ml/datasets/
 .pytest_cache/
