@@ -1,0 +1,22 @@
+# Python / backend
+backend/.venv/
+backend/**/__pycache__/
+backend/**/*.pyc
+backend/*.db
+backend/*.sqlite3
+backend/.env
+backend/ml/model_artifacts/*.joblib
+backend/ml/model_artifacts/*.pkl
+backend/ml/datasets/
+.pytest_cache/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

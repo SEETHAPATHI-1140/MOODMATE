@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --mm-bg: #f6f9fc;
+  --mm-surface: #ffffff;
+  --mm-border: #e2e8f0;
+  --mm-primary: #3b82f6;
+  --mm-accent: #10b981;
+  --mm-lavender: #8b5cf6;
+}
+
+.dark {
+  color-scheme: dark;
+  --mm-bg: #0b1220;
+  --mm-surface: #111b2e;
+  --mm-border: #1f2e47;
+}
+
+@layer base {
+  body {
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    background-color: var(--mm-bg);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  }
+
+  button, a, input, textarea, select {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950;
+  }
+}
+
+.mm-gradient-hero {
+  background: radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.16), transparent 44%),
+    radial-gradient(circle at 86% 12%, rgba(167, 139, 250, 0.18), transparent 42%),
+    radial-gradient(circle at 74% 88%, rgba(52, 211, 153, 0.14), transparent 40%);
+}
+
+@keyframes mm-breathe-in {
+  0% { transform: scale(0.76); opacity: 0.72; }
+  100% { transform: scale(1.12); opacity: 1; }
+}
+
+@keyframes mm-breathe-out {
+  0% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(0.76); opacity: 0.72; }
+}
+
+.mm-breath-ring {
+  transition: transform 4s ease-in-out, opacity 1s ease-in-out, box-shadow 1s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-breath-ring {
+    transition: none !important;
+    transform: scale(1) !important;
+  }
+}
+
+dialog::backdrop {
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+}

@@ -1,0 +1,557 @@
+import React, { useEffect, useState } from "react";
+import { Link, useOutletContext } from "react-router-dom";
+import {
+  AlertTriangle,
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  Info,
+  LifeBuoy,
+  MessageCircleHeart,
+  NotebookPen,
+  Send,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
+import { api } from "../api/client.js";
+import { AudioToneRecorder } from "../components/AudioToneRecorder.jsx";
+import { EmotionBadge } from "../components/EmotionBadge.jsx";
+import { VoiceInputButton } from "../components/VoiceInputButton.jsx";
+
+const SAMPLE_PROMPTS = [
+  "I am worried about tomorrow's examination and can't focus.",
+  "I am very happy because I won the competition!",
+  "I studied hard for hours but still don't understand this chapter.",
+  "I feel let down because I worked hard and got low marks.",
+];
+
+const FOLLOWUP_CHIPS = [
+  { kind: "why", label: "Why might I feel this?" },
+  { kind: "compare", label: "Compare similar emotion" },
+  { kind: "steps", label: "What small step can I try?" },
+  { kind: "reflect", label: "Give me a reflection prompt" },
+];
+
+export default function EmotionDetectPage() {
+  const { openHelp } = useOutletContext() || {};
+  const [text, setText] = useState("");
+  const [result, setResult] = useState(null);
+  const [followups, setFollowups] = useState([]);
+  const [history, setHistory] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [modelInfo, setModelInfo] = useState(null);
+  const [correction, setCorrection] = useState("");
+  const [correctedMsg, setCorrectedMsg] = useState("");
+  const [journalSavedMsg, setJournalSavedMsg] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [followupBusy, setFollowupBusy] = useState(false);
+
+  const loadAll = async () => {
+    try {
+      const [h, c, m] = await Promise.all([
+        api.get("/api/emotions/history"),
+        api.get("/api/emotions/categories"),
+        api.get("/api/emotions/model-info"),
+      ]);
+      setHistory(h);
+      setCategories(c);
+      setModelInfo(m);
+      if (!result && h.length > 0) {
+        setResult(h[0]);
+        setCorrection(h[0].corrected_emotion || h[0].predicted_emotion);
+      }
+    } catch (err) {
+      setError(err.message || "Could not load emotion detection data.");
+    }
+  };
+
+  useEffect(() => {
+    loadAll();
+  }, []);
+
+  const handleAnalyze = async (e) => {
+    e.preventDefault();
+    setError("");
+    setCorrectedMsg("");
+    setJournalSavedMsg("");
+    setFollowups([]);
+    setBusy(true);
+    try {
+      const res = await api.post("/api/emotions/predict", { text: text.trim() });
+      setResult(res);
+      setCorrection(res.predicted_emotion);
+      setHistory((prev) => [res, ...prev]);
+      setText("");
+    } catch (err) {
+      setError(err.message || "Prediction failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleFollowup = async (kind) => {
+    if (!result || followupBusy) return;
+    setError("");
+    setFollowupBusy(true);
+    try {
+      const reply = await api.post(`/api/emotions/${result.id}/followup`, { kind });
+      setFollowups((prev) => [...prev, { id: `${kind}-${Date.now()}`, ...reply }]);
+    } catch (err) {
+      setError(err.message || "Could not generate follow-up reply.");
+    } finally {
+      setFollowupBusy(false);
+    }
+  };
+
+  const handleCorrect = async () => {
+    if (!result || !correction) return;
+    setError("");
+    try {
+      const updated = await api.put(`/api/emotions/${result.id}/correct`, {
+        corrected_emotion: correction,
+      });
+      setResult(updated);
+      setFollowups([]);
+      setHistory((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      setCorrectedMsg(`Updated! MoodMate's reply now reflects ${updated.corrected_emotion}.`);
+    } catch (err) {
+      setError(err.message || "Could not save correction.");
+    }
+  };
+
+  const handleSaveToJournal = async () => {
+    if (!result) return;
+    setError("");
+    try {
+      await api.post("/api/journal", {
+        emotion: result.corrected_emotion || result.predicted_emotion,
+        intensity: 3,
+        reason: result.input_text.slice(0, 150),
+        reflection: result.reply?.reflection_prompt
+          ? `MoodMate noted: ${result.reply.reflection_prompt}`
+          : "",
+      });
+      setJournalSavedMsg("Saved to your private journal (+10 pts)!");
+    } catch (err) {
+      setError(err.message || "Could not save to journal.");
+    }
+  };
+
+  const handleSelectHistory = (item) => {
+    setResult(item);
+    setCorrection(item.corrected_emotion || item.predicted_emotion);
+    setFollowups([]);
+    setCorrectedMsg("");
+    setJournalSavedMsg("");
+    window.scrollTo({ top: 180, behavior: "smooth" });
+  };
+
+  const handleDelete = async (e, id) => {
+    e.stopPropagation();
+    try {
+      await api.del(`/api/emotions/${id}`);
+      setHistory((prev) => prev.filter((item) => item.id !== id));
+      if (result?.id === id) {
+        setResult(null);
+        setFollowups([]);
+      }
+    } catch (err) {
+      setError(err.message || "Could not delete prediction.");
+    }
+  };
+
+  const activeEmotion = result ? result.corrected_emotion || result.predicted_emotion : null;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-extrabold sm:text-3xl">AI Emotion Detection &amp; Reply</h1>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          Share what happened or how you feel. MoodMate predicts possible emotions using GoEmotions ML and replies with supportive, practical guidance.
+        </p>
+      </div>
+
+      {/* Honest Disclaimer */}
+      <div className="flex items-start gap-3 rounded-2xl border border-sky-200 bg-sky-50/80 p-4 text-xs text-sky-900 dark:border-sky-800/70 dark:bg-sky-950/40 dark:text-sky-200">
+        <Info className="mt-0.5 h-4 w-4 shrink-0" />
+        <p>
+          <strong>Educational suggestion, not a diagnosis:</strong> Predictions and replies are supportive learning guidance generated from text patterns—they are not medical advice or a substitute for a counsellor or trusted adult. You can correct any prediction below.
+          {modelInfo?.metrics?.test_metrics && (
+            <span className="ml-1 font-medium">
+              (Test Top-3 Hit Rate: {(modelInfo.metrics.test_metrics.top3_hit_rate * 100).toFixed(1)}%, Micro F1: {modelInfo.metrics.test_metrics.micro_f1}.)
+            </span>
+          )}
+        </p>
+      </div>
+
+      {modelInfo && !modelInfo.ready && (
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200">
+          <strong>Model not trained yet:</strong> Run{" "}
+          <code className="rounded bg-amber-100 px-1.5 py-0.5 text-xs dark:bg-amber-900/60">
+            python ml/train_goemotions.py --data &lt;GoEmotions_dataset.xlsx&gt;
+          </code>{" "}
+          and restart the backend server to enable live predictions.
+        </div>
+      )}
+
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200" role="alert">
+          {error}
+        </div>
+      )}
+
+      {/* Input Card */}
+      <form
+        onSubmit={handleAnalyze}
+        className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <label htmlFor="emotion-input" className="block text-sm font-bold">
+            What happened or what&rsquo;s on your mind?
+          </label>
+          <VoiceInputButton
+            label="Speak feeling"
+            onTranscript={(spoken) => setText((prev) => (prev ? `${prev} ${spoken}` : spoken))}
+          />
+        </div>
+        <textarea
+          id="emotion-input"
+          rows={3}
+          required
+          minLength={3}
+          maxLength={1000}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && text.trim().length >= 3) {
+              handleAnalyze(e);
+            }
+          }}
+          placeholder="Example: I am worried about tomorrow's examination and can't focus..."
+          className="mt-2 w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:focus:bg-slate-800"
+        />
+
+        <div className="mt-3 flex flex-wrap gap-2">
+          {SAMPLE_PROMPTS.map((sample) => (
+            <button
+              key={sample}
+              type="button"
+              onClick={() => setText(sample)}
+              className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-medium text-slate-600 hover:border-sky-300 hover:text-sky-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+            >
+              Try: &ldquo;{sample.slice(0, 38)}…&rdquo;
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+            No one monitors your notes in real time. {text.length}/1000
+          </span>
+          <button
+            type="submit"
+            disabled={busy || text.trim().length < 3}
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow hover:from-sky-700 hover:to-indigo-700 disabled:opacity-60"
+          >
+            <Send className="h-4 w-4" />
+            {busy ? "Reading & Replying…" : "Predict & Reply"}
+          </button>
+        </div>
+      </form>
+
+      {/* Prediction + Conversational Reply Card */}
+      {result && (
+        <div className="space-y-5 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          {result.crisis_flagged && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-300 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-700 dark:bg-rose-950/60 dark:text-rose-100">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
+                <div>
+                  <p className="font-bold">You deserve real human support right now.</p>
+                  <p className="mt-0.5 text-xs">
+                    If you feel overwhelmed or unsafe, please reach out to a trusted adult, counsellor, or helpline.
+                  </p>
+                </div>
+              </div>
+              {openHelp && (
+                <button
+                  type="button"
+                  onClick={openHelp}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700"
+                >
+                  <LifeBuoy className="h-4 w-4" /> View Help Numbers
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Chat Thread: User -> MoodMate Reply */}
+          <div className="space-y-4">
+            {/* User Bubble */}
+            <div className="flex justify-end">
+              <div className="max-w-2xl rounded-2xl rounded-tr-sm bg-gradient-to-br from-sky-600 to-indigo-600 px-4 py-3 text-sm text-white shadow-sm">
+                <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-sky-100">You shared</p>
+                <p className="leading-relaxed">{result.input_text}</p>
+              </div>
+            </div>
+
+            {/* MoodMate Reply Bubble */}
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 via-sky-500 to-violet-500 text-white shadow-sm">
+                <MessageCircleHeart className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div className="flex-1 space-y-3 rounded-2xl rounded-tl-sm border border-sky-200/80 bg-gradient-to-br from-sky-50/80 via-white to-violet-50/60 p-5 dark:border-sky-800/70 dark:from-slate-800/90 dark:via-slate-800/70 dark:to-violet-950/30">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-sky-700 dark:text-sky-300">
+                    {result.reply?.title || "MoodMate's Reply"}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <EmotionBadge emotion={activeEmotion} size="lg" />
+                    <span className="rounded-full bg-white/80 px-2.5 py-1 text-xs font-bold text-slate-600 shadow-xs dark:bg-slate-900/70 dark:text-slate-300">
+                      {Math.round(result.confidence_score * 100)}% conf.
+                    </span>
+                  </div>
+                </div>
+
+                {result.reply?.message && (
+                  <p className="text-sm leading-relaxed text-slate-800 dark:text-slate-100">
+                    {result.reply.message}
+                  </p>
+                )}
+
+                {result.reply?.emotion_note && (
+                  <div className="rounded-xl bg-white/80 p-3 text-xs text-slate-700 dark:bg-slate-900/60 dark:text-slate-300">
+                    <strong className="text-slate-900 dark:text-white">What {activeEmotion} means: </strong>
+                    {result.reply.emotion_note}
+                  </div>
+                )}
+
+                {result.reply?.similar_contrast && (
+                  <div className="rounded-xl border border-violet-200/80 bg-violet-50/70 p-3 text-xs text-violet-900 dark:border-violet-800/70 dark:bg-violet-950/40 dark:text-violet-200">
+                    <strong>Quick distinction: </strong>
+                    {result.reply.similar_contrast}
+                  </div>
+                )}
+
+                {result.reply?.action_steps?.length > 0 && (
+                  <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/80 p-3.5 dark:border-emerald-800/70 dark:bg-emerald-950/40">
+                    <p className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-200">
+                      Try one small step right now
+                    </p>
+                    <ul className="mt-1.5 list-inside list-disc space-y-1 text-xs leading-relaxed text-emerald-950 dark:text-emerald-100 sm:text-sm">
+                      {result.reply.action_steps.map((step) => (
+                        <li key={step}>{step}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {result.reply?.reflection_prompt && (
+                  <p className="text-xs italic text-slate-600 dark:text-slate-300">
+                    <strong className="not-italic text-slate-800 dark:text-slate-100">Gentle reflection: </strong>
+                    {result.reply.reflection_prompt}
+                  </p>
+                )}
+
+                {/* Action shortcuts */}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {result.reply?.recommended_link ? (
+                    <Link
+                      to={result.reply.recommended_link}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-sky-700"
+                    >
+                      <BookOpen className="h-3.5 w-3.5" />
+                      {result.reply.recommended_label}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  ) : (
+                    openHelp && (
+                      <button
+                        type="button"
+                        onClick={openHelp}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700"
+                      >
+                        <LifeBuoy className="h-3.5 w-3.5" />
+                        Open Help &amp; Helplines
+                      </button>
+                    )
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleSaveToJournal}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                  >
+                    <NotebookPen className="h-3.5 w-3.5" />
+                    Save to Journal
+                  </button>
+                  {journalSavedMsg && (
+                    <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                      {journalSavedMsg}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Follow-up Reply Thread */}
+            {followups.map((item) => (
+              <div key={item.id} className="space-y-2.5">
+                <div className="flex justify-end">
+                  <div className="rounded-2xl rounded-tr-sm bg-slate-100 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                    {item.prompt_label}
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300">
+                    <Sparkles className="h-4 w-4" />
+                  </div>
+                  <div className="flex-1 rounded-2xl rounded-tl-sm border border-slate-200 bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-700 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 sm:text-sm">
+                    <p>{item.message}</p>
+                    {item.bullets?.length > 0 && (
+                      <ul className="mt-2 list-inside list-disc space-y-1 text-xs">
+                        {item.bullets.map((b) => <li key={b}>{b}</li>)}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+
+            {/* Quick Follow-Up Chips */}
+            <div className="flex flex-wrap items-center gap-2 pl-0 sm:pl-13">
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Ask MoodMate:</span>
+              {FOLLOWUP_CHIPS.map((chip) => (
+                <button
+                  key={chip.kind}
+                  type="button"
+                  disabled={followupBusy}
+                  onClick={() => handleFollowup(chip.kind)}
+                  className="rounded-full border border-sky-200 bg-white px-3 py-1 text-[11px] font-semibold text-sky-700 hover:bg-sky-50 disabled:opacity-60 dark:border-sky-800 dark:bg-slate-800 dark:text-sky-300"
+                >
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Probability Bars */}
+          <div className="space-y-2.5 border-t border-slate-100 pt-4 dark:border-slate-800">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                ML Confidence Breakdown
+              </h3>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                Raw GoEmotions label: <code>{result.raw_goemotion}</code>
+              </span>
+            </div>
+            {result.alternatives.map((cand) => (
+              <div key={cand.raw_goemotion} className="space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold">
+                    {cand.emotion}{" "}
+                    <span className="font-normal text-slate-500 dark:text-slate-400">
+                      ({cand.raw_goemotion})
+                    </span>
+                  </span>
+                  <span className="font-medium tabular-nums">{(cand.confidence * 100).toFixed(1)}%</span>
+                </div>
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-sky-500 to-violet-500 transition-all"
+                    style={{ width: `${Math.max(4, Math.min(100, cand.confidence * 100))}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* User Correction */}
+          <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+            <label htmlFor="correction-select" className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              Does a different word fit better? (Updates reply)
+            </label>
+            <select
+              id="correction-select"
+              value={correction}
+              onChange={(e) => setCorrection(e.target.value)}
+              className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium dark:border-slate-700 dark:bg-slate-800"
+            >
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.name}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={handleCorrect}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-sky-600 dark:hover:bg-sky-700"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" /> Update &amp; Re-reply
+            </button>
+            {correctedMsg && (
+              <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                {correctedMsg}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Separate RAVDESS Vocal Tone ML Panel */}
+      <AudioToneRecorder />
+
+      {/* History */}
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-bold">Your Recent Checks</h2>
+          {history.length > 0 && (
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              Click any item to reopen its reply
+            </span>
+          )}
+        </div>
+        {history.length === 0 ? (
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+            Your saved checks will appear here (private to your account).
+          </p>
+        ) : (
+          <div className="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
+            {history.slice(0, 12).map((item) => (
+              <div
+                key={item.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => handleSelectHistory(item)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") handleSelectHistory(item);
+                }}
+                className="flex cursor-pointer flex-wrap items-center justify-between gap-3 rounded-xl px-2 py-3 transition hover:bg-slate-50 dark:hover:bg-slate-800/60"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{item.input_text}</p>
+                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                    {new Date(item.created_at).toLocaleString()} · {(item.confidence_score * 100).toFixed(0)}% conf.
+                    {item.corrected_emotion ? ` · Corrected from ${item.predicted_emotion}` : ""}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <EmotionBadge emotion={item.corrected_emotion || item.predicted_emotion} />
+                  <button
+                    type="button"
+                    onClick={(e) => handleDelete(e, item.id)}
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60"
+                    aria-label="Delete prediction"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

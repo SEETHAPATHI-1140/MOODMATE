@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>MoodMate — Phase 1 Clickable Prototype</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="stage">
+    <!-- Subtle desktop facilitator sidebar (collapses on narrow mobile screens) -->
+    <aside class="facilitator-bar" aria-label="Prototype controls">
+      <div class="fac-title">
+        <strong>MoodMate</strong>
+        <span class="pill pill-draft">Phase 1 Prototype</span>
+      </div>
+      <p class="fac-note">
+        Interactive HTML mockup for 5–8 student testing. All content is draft placeholder text
+        pending counsellor approval. Data stays only in this browser tab's memory/local storage.
+      </p>
+      <div class="fac-actions">
+        <button type="button" class="btn-ghost" id="btn-jump-onboarding">Restart Onboarding</button>
+        <button type="button" class="btn-ghost" id="btn-jump-home">Go to Home</button>
+        <button type="button" class="btn-ghost" id="btn-reset-demo">Reset Demo Data</button>
+      </div>
+      <div class="fac-status" id="fac-status" aria-live="polite"></div>
+    </aside>
+
+    <!-- Phone viewport frame -->
+    <div class="phone-shell" role="application" aria-label="MoodMate mobile app prototype">
+      <header class="app-header">
+        <button type="button" class="icon-btn" id="btn-back" aria-label="Go back" hidden>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div class="brand-lockup" id="header-title-wrap">
+          <span class="brand-mark" aria-hidden="true">M</span>
+          <span class="header-title" id="header-title">MoodMate</span>
+        </div>
+        <div class="header-right">
+          <button type="button" class="icon-btn" id="btn-lock" aria-label="Quick lock app" title="Quick lock" hidden>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          </button>
+          <!-- Persistent Help Button on every screen -->
+          <button type="button" class="help-btn" id="btn-help" aria-label="Help and support contacts">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>Help</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="draft-banner" role="note">
+        Draft prototype · Educational only (not therapy) · No live monitoring
+      </div>
+
+      <main id="app-main" class="app-main" tabindex="-1"></main>
+
+      <!-- Bottom Navigation (shown after onboarding) -->
+      <nav id="bottom-nav" class="bottom-nav" aria-label="Main navigation" hidden>
+        <button type="button" class="nav-item" data-nav="home">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
+          <span>Home</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="library">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Words</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="quiz">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Practice</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="toolbox">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+          <span>Toolbox</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="progress">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-3"/></svg>
+          <span>Progress</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Native accessible Help & Support Dialog (always reachable from any screen) -->
+  <dialog id="help-dialog" class="mm-dialog" aria-labelledby="help-dialog-title">
+    <div class="dialog-head">
+      <h2 id="help-dialog-title">Help &amp; Support</h2>
+      <button type="button" class="icon-btn" id="btn-close-help" aria-label="Close help">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body" id="help-dialog-body"></div>
+  </dialog>
+
+  <!-- Native PIN Quick-Lock Dialog -->
+  <dialog id="lock-dialog" class="mm-dialog" aria-labelledby="lock-dialog-title">
+    <div class="dialog-head">
+      <h2 id="lock-dialog-title">App Locked</h2>
+    </div>
+    <div class="dialog-body">
+      <p class="muted">Enter your 4-digit PIN to continue on this shared device. (Prototype demo PIN is <strong id="demo-pin-hint">1234</strong>.)</p>
+      <label class="field-label" for="unlock-pin-input">4-digit PIN</label>
+      <input id="unlock-pin-input" class="text-input pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off">
+      <p id="unlock-error" class="error-text" role="alert" hidden></p>
+      <button type="button" class="btn-primary full" id="btn-unlock-submit">Unlock</button>
+      <button type="button" class="btn-text full" id="btn-unlock-help">I need support right now</button>
+    </div>
+  </dialog>
+
+  <!-- Screen-reader live region for state announcements -->
+  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

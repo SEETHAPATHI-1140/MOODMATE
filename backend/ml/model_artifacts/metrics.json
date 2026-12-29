@@ -1,0 +1,355 @@
+{
+  "model_name": "Multi-Dataset Emotion Classifier (GoEmotions + dair-ai/emotion + TweetEval)",
+  "trained_at": "2026-12-29T09:25:24.361549+00:00",
+  "datasets": [
+    "Google GoEmotions (43,410 train / 5,426 val / 5,427 test; 28 labels)",
+    "dair-ai/emotion (16000 train / 2000 val / 2000 test; 6 everyday personal labels)",
+    "cardiffnlp/tweeteval emotion (3257 train / 374 val / 1421 test; 4 short expressive labels)"
+  ],
+  "dataset_splits": {
+    "train_rows": 62667,
+    "validation_rows": 5426,
+    "test_rows": 5427,
+    "num_labels": 28
+  },
+  "test_metrics": {
+    "micro_precision": 0.4622,
+    "micro_recall": 0.6206,
+    "micro_f1": 0.5298,
+    "macro_precision": 0.4195,
+    "macro_recall": 0.4942,
+    "macro_f1": 0.4448,
+    "weighted_f1": 0.5343,
+    "top1_hit_rate": 0.5644,
+    "top3_hit_rate": 0.8115
+  },
+  "external_test_metrics": {
+    "dair_ai_emotion": {
+      "rows": 2000,
+      "accuracy": 0.8545,
+      "macro_f1": 0.7937
+    },
+    "tweeteval_emotion": {
+      "rows": 1421,
+      "accuracy": 0.6932,
+      "macro_f1": 0.6373
+    }
+  },
+  "per_class": [
+    {
+      "id": 0,
+      "emotion": "admiration",
+      "moodmate_category": "Gratitude",
+      "test_support": 504,
+      "threshold": 0.7,
+      "precision": 0.6155,
+      "recall": 0.6607,
+      "f1": 0.6373
+    },
+    {
+      "id": 1,
+      "emotion": "amusement",
+      "moodmate_category": "Happiness",
+      "test_support": 264,
+      "threshold": 0.5,
+      "precision": 0.7143,
+      "recall": 0.8712,
+      "f1": 0.785
+    },
+    {
+      "id": 2,
+      "emotion": "anger",
+      "moodmate_category": "Anger",
+      "test_support": 198,
+      "threshold": 0.75,
+      "precision": 0.3886,
+      "recall": 0.3434,
+      "f1": 0.3646
+    },
+    {
+      "id": 3,
+      "emotion": "annoyance",
+      "moodmate_category": "Frustration",
+      "test_support": 320,
+      "threshold": 0.6,
+      "precision": 0.2764,
+      "recall": 0.3594,
+      "f1": 0.3125
+    },
+    {
+      "id": 4,
+      "emotion": "approval",
+      "moodmate_category": "Neutral",
+      "test_support": 351,
+      "threshold": 0.5,
+      "precision": 0.2129,
+      "recall": 0.4245,
+      "f1": 0.2835
+    },
+    {
+      "id": 5,
+      "emotion": "caring",
+      "moodmate_category": "Gratitude",
+      "test_support": 135,
+      "threshold": 0.65,
+      "precision": 0.24,
+      "recall": 0.3111,
+      "f1": 0.271
+    },
+    {
+      "id": 6,
+      "emotion": "confusion",
+      "moodmate_category": "Stress",
+      "test_support": 153,
+      "threshold": 0.6,
+      "precision": 0.3117,
+      "recall": 0.4706,
+      "f1": 0.375
+    },
+    {
+      "id": 7,
+      "emotion": "curiosity",
+      "moodmate_category": "Curiosity",
+      "test_support": 284,
+      "threshold": 0.6,
+      "precision": 0.4408,
+      "recall": 0.5634,
+      "f1": 0.4946
+    },
+    {
+      "id": 8,
+      "emotion": "desire",
+      "moodmate_category": "Excitement",
+      "test_support": 83,
+      "threshold": 0.75,
+      "precision": 0.4737,
+      "recall": 0.3253,
+      "f1": 0.3857
+    },
+    {
+      "id": 9,
+      "emotion": "disappointment",
+      "moodmate_category": "Disappointment",
+      "test_support": 151,
+      "threshold": 0.55,
+      "precision": 0.2162,
+      "recall": 0.3179,
+      "f1": 0.2574
+    },
+    {
+      "id": 10,
+      "emotion": "disapproval",
+      "moodmate_category": "Frustration",
+      "test_support": 267,
+      "threshold": 0.55,
+      "precision": 0.281,
+      "recall": 0.4831,
+      "f1": 0.3554
+    },
+    {
+      "id": 11,
+      "emotion": "disgust",
+      "moodmate_category": "Anger",
+      "test_support": 123,
+      "threshold": 0.75,
+      "precision": 0.5,
+      "recall": 0.4228,
+      "f1": 0.4581
+    },
+    {
+      "id": 12,
+      "emotion": "embarrassment",
+      "moodmate_category": "Embarrassment",
+      "test_support": 37,
+      "threshold": 0.5,
+      "precision": 0.3939,
+      "recall": 0.3514,
+      "f1": 0.3714
+    },
+    {
+      "id": 13,
+      "emotion": "excitement",
+      "moodmate_category": "Excitement",
+      "test_support": 103,
+      "threshold": 0.55,
+      "precision": 0.2402,
+      "recall": 0.4175,
+      "f1": 0.305
+    },
+    {
+      "id": 14,
+      "emotion": "fear",
+      "moodmate_category": "Fear",
+      "test_support": 78,
+      "threshold": 0.75,
+      "precision": 0.6333,
+      "recall": 0.4872,
+      "f1": 0.5507
+    },
+    {
+      "id": 15,
+      "emotion": "gratitude",
+      "moodmate_category": "Gratitude",
+      "test_support": 352,
+      "threshold": 0.75,
+      "precision": 0.8986,
+      "recall": 0.9062,
+      "f1": 0.9024
+    },
+    {
+      "id": 16,
+      "emotion": "grief",
+      "moodmate_category": "Sadness",
+      "test_support": 6,
+      "threshold": 0.65,
+      "precision": 0.3,
+      "recall": 0.5,
+      "f1": 0.375
+    },
+    {
+      "id": 17,
+      "emotion": "joy",
+      "moodmate_category": "Happiness",
+      "test_support": 161,
+      "threshold": 0.6,
+      "precision": 0.4131,
+      "recall": 0.5466,
+      "f1": 0.4706
+    },
+    {
+      "id": 18,
+      "emotion": "love",
+      "moodmate_category": "Happiness",
+      "test_support": 238,
+      "threshold": 0.5,
+      "precision": 0.6482,
+      "recall": 0.8361,
+      "f1": 0.7303
+    },
+    {
+      "id": 19,
+      "emotion": "nervousness",
+      "moodmate_category": "Anxiety",
+      "test_support": 23,
+      "threshold": 0.5,
+      "precision": 0.2222,
+      "recall": 0.2609,
+      "f1": 0.24
+    },
+    {
+      "id": 20,
+      "emotion": "optimism",
+      "moodmate_category": "Happiness",
+      "test_support": 186,
+      "threshold": 0.7,
+      "precision": 0.4954,
+      "recall": 0.5806,
+      "f1": 0.5347
+    },
+    {
+      "id": 21,
+      "emotion": "pride",
+      "moodmate_category": "Happiness",
+      "test_support": 16,
+      "threshold": 0.45,
+      "precision": 0.5455,
+      "recall": 0.375,
+      "f1": 0.4444
+    },
+    {
+      "id": 22,
+      "emotion": "realization",
+      "moodmate_category": "Neutral",
+      "test_support": 145,
+      "threshold": 0.65,
+      "precision": 0.2895,
+      "recall": 0.3034,
+      "f1": 0.2963
+    },
+    {
+      "id": 23,
+      "emotion": "relief",
+      "moodmate_category": "Relief",
+      "test_support": 11,
+      "threshold": 0.6,
+      "precision": 0.0769,
+      "recall": 0.1818,
+      "f1": 0.1081
+    },
+    {
+      "id": 24,
+      "emotion": "remorse",
+      "moodmate_category": "Remorse",
+      "test_support": 56,
+      "threshold": 0.6,
+      "precision": 0.5,
+      "recall": 0.875,
+      "f1": 0.6364
+    },
+    {
+      "id": 25,
+      "emotion": "sadness",
+      "moodmate_category": "Sadness",
+      "test_support": 156,
+      "threshold": 0.65,
+      "precision": 0.4304,
+      "recall": 0.4359,
+      "f1": 0.4331
+    },
+    {
+      "id": 26,
+      "emotion": "surprise",
+      "moodmate_category": "Surprise",
+      "test_support": 141,
+      "threshold": 0.8,
+      "precision": 0.4603,
+      "recall": 0.4113,
+      "f1": 0.4345
+    },
+    {
+      "id": 27,
+      "emotion": "neutral",
+      "moodmate_category": "Neutral",
+      "test_support": 1787,
+      "threshold": 0.45,
+      "precision": 0.5284,
+      "recall": 0.8165,
+      "f1": 0.6416
+    }
+  ],
+  "label_mapping": {
+    "joy": "Happiness",
+    "amusement": "Happiness",
+    "love": "Happiness",
+    "optimism": "Happiness",
+    "pride": "Happiness",
+    "excitement": "Excitement",
+    "gratitude": "Gratitude",
+    "admiration": "Gratitude",
+    "caring": "Gratitude",
+    "relief": "Relief",
+    "sadness": "Sadness",
+    "grief": "Sadness",
+    "remorse": "Remorse",
+    "disappointment": "Disappointment",
+    "anger": "Anger",
+    "disgust": "Anger",
+    "annoyance": "Frustration",
+    "disapproval": "Frustration",
+    "fear": "Fear",
+    "nervousness": "Anxiety",
+    "embarrassment": "Embarrassment",
+    "confusion": "Stress",
+    "curiosity": "Curiosity",
+    "surprise": "Surprise",
+    "desire": "Excitement",
+    "approval": "Neutral",
+    "realization": "Neutral",
+    "neutral": "Neutral"
+  },
+  "limitations": [
+    "Trained on GoEmotions (Reddit), dair-ai/emotion (personal sentences), and TweetEval (tweets)\u2014still distinct from Indian student exam reflections.",
+    "GoEmotions has no 'anxiety' label; MoodMate maps 'nervousness' (small support) to Anxiety as a best-effort educational suggestion.",
+    "Predictions are educational suggestions only, never exact measurements or medical diagnoses."
+  ]
+}
