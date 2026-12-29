@@ -1,4 +1,9 @@
 const TOKEN_KEY = "moodmate_token";
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
+
+export function apiUrl(path) {
+  return `${API_BASE}${path}`;
+}
 
 export function getToken() {
   try {
@@ -27,7 +32,7 @@ export async function apiRequest(path, options = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(path, {
+  const res = await fetch(apiUrl(path), {
     ...options,
     headers,
   });

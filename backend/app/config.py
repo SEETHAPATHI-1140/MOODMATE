@@ -19,12 +19,17 @@ def _resolve_model_dir() -> Path:
 
 
 def _resolve_database_url() -> str:
-    raw = os.getenv("DATABASE_URL", "")
+    raw = os.getenv("DATABASE_URL", "").strip()
     if not raw:
         return f"sqlite:///{(BASE_DIR / 'moodmate.db').as_posix()}"
     if raw.startswith("sqlite:///./"):
         rel = raw.removeprefix("sqlite:///./")
         return f"sqlite:///{(BASE_DIR / rel).as_posix()}"
+    # Normalize hosted Postgres URLs (Neon / Supabase / Render) for psycopg v3
+    if raw.startswith("postgres://"):
+        return "postgresql+psycopg://" + raw.removeprefix("postgres://")
+    if raw.startswith("postgresql://"):
+        return "postgresql+psycopg://" + raw.removeprefix("postgresql://")
     return raw
 
 

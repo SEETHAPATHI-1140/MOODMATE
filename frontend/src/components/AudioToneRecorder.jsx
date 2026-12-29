@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AudioWaveform, Info, Mic, Square, Upload } from "lucide-react";
-import { getToken } from "../api/client.js";
+import { apiUrl, getToken } from "../api/client.js";
 import { EmotionBadge } from "./EmotionBadge.jsx";
 
 function writeString(view, offset, string) {
@@ -78,7 +78,7 @@ export function AudioToneRecorder() {
   const fileInputRef = useRef(null);
 
   useEffect(() => {
-    fetch("/api/audio/model-info")
+    fetch(apiUrl("/api/audio/model-info"))
       .then((r) => r.json())
       .then(setModelInfo)
       .catch(() => setModelInfo(null));
@@ -102,7 +102,7 @@ export function AudioToneRecorder() {
       const formData = new FormData();
       formData.append("file", blob, filename);
       const token = getToken();
-      const res = await fetch("/api/audio/predict", {
+      const res = await fetch(apiUrl("/api/audio/predict"), {
         method: "POST",
         headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: formData,
