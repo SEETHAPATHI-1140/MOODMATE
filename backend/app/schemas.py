@@ -100,6 +100,26 @@ class EmotionFollowupRequest(BaseModel):
     kind: Literal["why", "compare", "steps", "reflect"]
 
 
+class ChatMessageItem(BaseModel):
+    id: int
+    role: Literal["user", "assistant"]
+    content: str
+    bullets: list[str] = Field(default_factory=list)
+    detected_emotion: str | None = None
+    detected_confidence: float | None = None
+    crisis_flagged: bool = False
+    created_at: datetime
+
+
+class EmotionChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=1000)
+
+
+class EmotionChatResponse(BaseModel):
+    user_message: ChatMessageItem
+    assistant_message: ChatMessageItem
+
+
 class EmotionPredictionResponse(BaseModel):
     id: int
     input_text: str
@@ -113,6 +133,7 @@ class EmotionPredictionResponse(BaseModel):
     related_emotion_id: str | None = None
     suggested_responses: list[str]
     reply: EmotionReply
+    chat_messages: list[ChatMessageItem] = Field(default_factory=list)
     created_at: datetime
 
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import {
   AlertTriangle,
@@ -35,8 +35,9 @@ const FOLLOWUP_CHIPS = [
 export default function EmotionDetectPage() {
   const { openHelp } = useOutletContext() || {};
   const [text, setText] = useState("");
+  const [chatInput, setChatInput] = useState("");
   const [result, setResult] = useState(null);
-  const [followups, setFollowups] = useState([]);
+  const [chatMessages, setChatMessages] = useState([]);
   const [history, setHistory] = useState([]);
   const [categories, setCategories] = useState([]);
   const [modelInfo, setModelInfo] = useState(null);
@@ -46,6 +47,14 @@ export default function EmotionDetectPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [followupBusy, setFollowupBusy] = useState(false);
+  const [chatBusy, setChatBusy] = useState(false);
+  const chatEndRef = useRef(null);
+
+  const scrollChatToBottom = () => {
+    window.setTimeout(() => {
+      chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, 60);
+  };
 
   const loadAll = async () => {
     try {
@@ -59,6 +68,7 @@ export default function EmotionDetectPage() {
       setModelInfo(m);
       if (!result && h.length > 0) {
         setResult(h[0]);
+        setChatMessages(h[0].chat_messages || []);
         setCorrection(h[0].corrected_emotion || h[0].predicted_emotion);
       }
     } catch (err) {
@@ -70,16 +80,27 @@ export default function EmotionDetectPage() {
     loadAll();
   }, []);
 
+  const syncHistoryMessages = (predictionId, updatedMessages) => {
+    setHistory((prev) =>
+      prev.map((item) =>
+        item.id === predictionId ? { ...item, chat_messages: updatedMessages } : item
+      )
+    );
+  };
+
   const handleAnalyze = async (e) => {
     e.preventDefault();
+    if (text.trim().length < 3 || busy) return;
     setError("");
     setCorrectedMsg("");
     setJournalSavedMsg("");
-    setFollowups([]);
+    setChatMessages([]);
+    setChatInput("");
     setBusy(true);
     try {
       const res = await api.post("/api/emotions/predict", { text: text.trim() });
       setResult(res);
+      setChatMessages(res.chat_messages || []);
       setCorrection(res.predicted_emotion);
       setHistory((prev) => [res, ...prev]);
       setText("");
@@ -91,16 +112,62 @@ export default function EmotionDetectPage() {
   };
 
   const handleFollowup = async (kind) => {
-    if (!result || followupBusy) return;
+    if (!result || followupBusy || chatBusy) return;
     setError("");
     setFollowupBusy(true);
     try {
       const reply = await api.post(`/api/emotions/${result.id}/followup`, { kind });
-      setFollowups((prev) => [...prev, { id: `${kind}-${Date.now()}`, ...reply }]);
+      const newTurns =
+        reply.user_message && reply.assistant_message
+          ? [reply.user_message, reply.assistant_message]
+          : [
+              {
+                id: `u-${kind}-${Date.now()}`,
+                role: "user",
+                content: reply.prompt_label || "Follow-up",
+                bullets: [],
+                crisis_flagged: false,
+              },
+              {
+                id: `a-${kind}-${Date.now()}`,
+                role: "assistant",
+                content: reply.message,
+                bullets: reply.bullets || [],
+                crisis_flagged: false,
+              },
+            ];
+      setChatMessages((prev) => {
+        const next = [...prev, ...newTurns];
+        syncHistoryMessages(result.id, next);
+        return next;
+      });
+      scrollChatToBottom();
     } catch (err) {
       setError(err.message || "Could not generate follow-up reply.");
     } finally {
       setFollowupBusy(false);
+    }
+  };
+
+  const handleChatSend = async (e) => {
+    e.preventDefault();
+    const message = chatInput.trim();
+    if (!result || !message || chatBusy || followupBusy) return;
+    setError("");
+    setChatBusy(true);
+    try {
+      const res = await api.post(`/api/emotions/${result.id}/chat`, { message });
+      setChatInput("");
+      setChatMessages((prev) => {
+        const next = [...prev, res.user_message, res.assistant_message];
+        syncHistoryMessages(result.id, next);
+        return next;
+      });
+      scrollChatToBottom();
+    } catch (err) {
+      setError(err.message || "Could not send reply.");
+    } finally {
+      setChatBusy(false);
     }
   };
 
@@ -112,7 +179,7 @@ export default function EmotionDetectPage() {
         corrected_emotion: correction,
       });
       setResult(updated);
-      setFollowups([]);
+      setChatMessages(updated.chat_messages || chatMessages);
       setHistory((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
       setCorrectedMsg(`Updated! MoodMate's reply now reflects ${updated.corrected_emotion}.`);
     } catch (err) {
@@ -140,8 +207,9 @@ export default function EmotionDetectPage() {
 
   const handleSelectHistory = (item) => {
     setResult(item);
+    setChatMessages(item.chat_messages || []);
+    setChatInput("");
     setCorrection(item.corrected_emotion || item.predicted_emotion);
-    setFollowups([]);
     setCorrectedMsg("");
     setJournalSavedMsg("");
     window.scrollTo({ top: 180, behavior: "smooth" });
@@ -154,7 +222,8 @@ export default function EmotionDetectPage() {
       setHistory((prev) => prev.filter((item) => item.id !== id));
       if (result?.id === id) {
         setResult(null);
-        setFollowups([]);
+        setChatMessages([]);
+        setChatInput("");
       }
     } catch (err) {
       setError(err.message || "Could not delete prediction.");
@@ -224,7 +293,8 @@ export default function EmotionDetectPage() {
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && text.trim().length >= 3) {
+            if (e.key === "Enter" && !e.shiftKey && text.trim().length >= 3) {
+              e.preventDefault();
               handleAnalyze(e);
             }
           }}
@@ -247,7 +317,7 @@ export default function EmotionDetectPage() {
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <span className="text-[11px] text-slate-500 dark:text-slate-400">
-            No one monitors your notes in real time. {text.length}/1000
+            No one monitors your notes in real time · Enter to send · {text.length}/1000
           </span>
           <button
             type="submit"
@@ -394,29 +464,73 @@ export default function EmotionDetectPage() {
               </div>
             </div>
 
-            {/* Follow-up Reply Thread */}
-            {followups.map((item) => (
-              <div key={item.id} className="space-y-2.5">
-                <div className="flex justify-end">
-                  <div className="rounded-2xl rounded-tr-sm bg-slate-100 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                    {item.prompt_label}
+            {/* Follow-up Chatbot Conversation Thread */}
+            {chatMessages.map((item) =>
+              item.role === "user" ? (
+                <div key={item.id} className="flex justify-end">
+                  <div className="max-w-xl rounded-2xl rounded-tr-sm bg-gradient-to-br from-sky-600 to-indigo-600 px-4 py-2.5 text-xs leading-relaxed text-white shadow-xs sm:text-sm">
+                    <p className="mb-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-100">You</p>
+                    <p>{item.content}</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-3">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300">
-                    <Sparkles className="h-4 w-4" />
+              ) : (
+                <div key={item.id} className="flex items-start gap-3">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 via-sky-500 to-violet-500 text-white shadow-xs">
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />
                   </div>
-                  <div className="flex-1 rounded-2xl rounded-tl-sm border border-slate-200 bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-700 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 sm:text-sm">
-                    <p>{item.message}</p>
+                  <div className="flex-1 space-y-2 rounded-2xl rounded-tl-sm border border-slate-200 bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-700 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 sm:text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300">
+                        MoodMate
+                      </span>
+                      {item.detected_emotion &&
+                        item.detected_emotion.toLowerCase() !== "neutral" &&
+                        item.detected_emotion.toLowerCase() !== (activeEmotion || "").toLowerCase() &&
+                        item.detected_confidence >= 0.48 && (
+                          <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 shadow-xs dark:bg-slate-900 dark:text-slate-300">
+                            Noticed: {item.detected_emotion} ({Math.round(item.detected_confidence * 100)}%)
+                          </span>
+                        )}
+                    </div>
+                    <p>{item.content}</p>
                     {item.bullets?.length > 0 && (
-                      <ul className="mt-2 list-inside list-disc space-y-1 text-xs">
-                        {item.bullets.map((b) => <li key={b}>{b}</li>)}
+                      <ul className="list-inside list-disc space-y-1 text-xs">
+                        {item.bullets.map((b) => (
+                          <li key={b}>{b}</li>
+                        ))}
                       </ul>
+                    )}
+                    {item.crisis_flagged && openHelp && (
+                      <button
+                        type="button"
+                        onClick={openHelp}
+                        className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-rose-700"
+                      >
+                        <LifeBuoy className="h-3.5 w-3.5" /> View Help Numbers
+                      </button>
                     )}
                   </div>
                 </div>
+              )
+            )}
+
+            {(chatBusy || followupBusy) && (
+              <div className="flex items-start gap-3">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 via-sky-500 to-violet-500 text-white shadow-xs">
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                </div>
+                <div className="rounded-2xl rounded-tl-sm border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300">
+                  <span className="inline-flex items-center gap-1.5">
+                    MoodMate is typing
+                    <span className="inline-block h-1.5 w-1.5 animate-bounce rounded-full bg-sky-500" />
+                    <span className="inline-block h-1.5 w-1.5 animate-bounce rounded-full bg-indigo-500 [animation-delay:120ms]" />
+                    <span className="inline-block h-1.5 w-1.5 animate-bounce rounded-full bg-violet-500 [animation-delay:240ms]" />
+                  </span>
+                </div>
               </div>
-            ))}
+            )}
+
+            <div ref={chatEndRef} />
 
             {/* Quick Follow-Up Chips */}
             <div className="flex flex-wrap items-center gap-2 pl-0 sm:pl-13">
@@ -425,7 +539,7 @@ export default function EmotionDetectPage() {
                 <button
                   key={chip.kind}
                   type="button"
-                  disabled={followupBusy}
+                  disabled={followupBusy || chatBusy}
                   onClick={() => handleFollowup(chip.kind)}
                   className="rounded-full border border-sky-200 bg-white px-3 py-1 text-[11px] font-semibold text-sky-700 hover:bg-sky-50 disabled:opacity-60 dark:border-sky-800 dark:bg-slate-800 dark:text-sky-300"
                 >
@@ -433,6 +547,52 @@ export default function EmotionDetectPage() {
                 </button>
               ))}
             </div>
+
+            {/* Interactive Chatbot Reply Box */}
+            <form
+              onSubmit={handleChatSend}
+              className="mt-2 rounded-2xl border border-sky-200/80 bg-slate-50/90 p-3 dark:border-sky-800/70 dark:bg-slate-800/60"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
+                <label htmlFor="chatbot-reply-input" className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                  Reply to MoodMate
+                </label>
+                <VoiceInputButton
+                  label="Speak reply"
+                  onTranscript={(spoken) =>
+                    setChatInput((prev) => (prev ? `${prev} ${spoken}` : spoken))
+                  }
+                />
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                <textarea
+                  id="chatbot-reply-input"
+                  rows={2}
+                  maxLength={1000}
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey && chatInput.trim()) {
+                      e.preventDefault();
+                      handleChatSend(e);
+                    }
+                  }}
+                  placeholder="Type a reply or follow-up question... (e.g., I have 2 chapters left and feel stuck)"
+                  className="flex-1 resize-none rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-sky-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                />
+                <button
+                  type="submit"
+                  disabled={chatBusy || followupBusy || !chatInput.trim()}
+                  className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 px-4 text-xs font-bold text-white shadow-sm hover:from-sky-700 hover:to-indigo-700 disabled:opacity-60"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  {chatBusy ? "Replying…" : "Send"}
+                </button>
+              </div>
+              <p className="mt-1.5 text-[10px] text-slate-500 dark:text-slate-400">
+                Keep chatting about this feeling · Enter to send · Shift+Enter for new line
+              </p>
+            </form>
           </div>
 
           {/* Probability Bars */}

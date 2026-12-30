@@ -313,3 +313,240 @@ def generate_followup_reply(
         ),
         "bullets": [],
     }
+
+
+_GREETING_RE = re.compile(r"^\s*(hi+|hello+|hey+|hlo+|good\s*(morning|afternoon|evening)|yo)\b[!.?,\s]*$", re.IGNORECASE)
+_THANKS_BETTER_RE = re.compile(
+    r"\b(thank\w*|thx|ty|feel\w* better|feeling good|bit better|much better|calmer|relieved|relaxed|helped|helpful|got it|makes sense|i'?ll try|okay now|ok now|i am ok|i'?m ok|fine now)\b",
+    re.IGNORECASE,
+)
+_WHY_RE = re.compile(r"\b(why|what causes|reason|how come|explain)\b", re.IGNORECASE)
+_COMPARE_RE = re.compile(r"\b(compare|difference|similar|confus\w* between|\bvs\b|or is it|mean)\b", re.IGNORECASE)
+_STEPS_RE = re.compile(
+    r"\b(what should i do|how do i|how can i|what can i do|next step|steps?|tip|tips|advice|help me|plan|where do i start|how to focus|how to calm|how to stop)\b",
+    re.IGNORECASE,
+)
+_REFLECT_RE = re.compile(r"\b(reflect\w*|journal|write|prompt|diary)\b", re.IGNORECASE)
+_TIME_PRESSURE_RE = re.compile(
+    r"\b(blank out|forget|forgotten|short time|no time|hours? left|hour left|minutes? left|tomorrow|tonight|too late|last minute|rush|panic|running out|can'?t focus|cannot focus)\b",
+    re.IGNORECASE,
+)
+_OVERWHELMED_RE = re.compile(
+    r"\b(worse|still scared|still worried|still stressed|still sad|can'?t do|cannot do|too hard|impossible|give up|hopeless|alone|nobody understands|cry|crying|exhausted)\b",
+    re.IGNORECASE,
+)
+
+
+def _pick_variant(options: list[str], turn_index: int) -> str:
+    if not options:
+        return ""
+    return options[turn_index % len(options)]
+
+
+def generate_chat_reply(
+    *,
+    user_message: str,
+    original_text: str,
+    emotion: str,
+    alternatives: list[dict[str, Any]] | None = None,
+    turn_index: int = 0,
+    detected_emotion: str | None = None,
+    detected_confidence: float | None = None,
+    crisis_flagged: bool = False,
+) -> dict[str, Any]:
+    """Generates a natural, context-aware chatbot reply for a follow-up turn."""
+    clean_msg = user_message.strip()
+
+    if crisis_flagged:
+        safety = generate_reply(text=clean_msg, emotion=emotion, crisis_flagged=True)
+        return {
+            "message": safety["message"],
+            "bullets": safety["action_steps"],
+            "crisis_flagged": True,
+        }
+
+    info = find_emotion_for_label(emotion)
+    contrast = _find_comparison_hint(emotion)
+    base_tips = info["healthy_responses"] if info else [
+        "Take one slow breath and give yourself a moment before deciding your next step."
+    ]
+
+    # Match topic against the user's new reply first, then fall back to original check-in
+    reply_topic_data: dict[str, Any] | None = None
+    for _, pattern, data in TOPIC_RULES:
+        if pattern.search(clean_msg):
+            reply_topic_data = data
+            break
+
+    original_topic_data: dict[str, Any] | None = None
+    for _, pattern, data in TOPIC_RULES:
+        if pattern.search(original_text):
+            original_topic_data = data
+            break
+
+    # Build subtle acknowledgment if the ML model spotted a distinct emotion shift in this reply
+    shift_note = ""
+    if (
+        detected_emotion
+        and detected_confidence is not None
+        and detected_confidence >= 0.48
+        and detected_emotion.lower() != "neutral"
+        and detected_emotion.lower() != emotion.lower()
+    ):
+        shift_note = (
+            f"I also notice a hint of {detected_emotion} ({round(detected_confidence * 100)}%) in what you just wrote. "
+        )
+
+    # 1. Greeting
+    if _GREETING_RE.match(clean_msg):
+        msg = _pick_variant(
+            [
+                f"Hey! I'm here with you. Earlier you mentioned feeling {emotion}—how is that feeling sitting with you right now?",
+                f"Hi there! Thanks for checking back in. What part of what you shared feels heaviest or most important right now?",
+            ],
+            turn_index,
+        )
+        return {"message": msg, "bullets": [], "crisis_flagged": False}
+
+    # 2. Relief / Gratitude / Feeling better
+    if _THANKS_BETTER_RE.search(clean_msg):
+        msg = _pick_variant(
+            [
+                f"{shift_note}I'm really glad to hear that! Even a small shift away from intense {emotion} counts as real progress.",
+                f"{shift_note}You're welcome! Taking a few minutes to talk through {emotion} is a great emotional awareness habit.",
+            ],
+            turn_index,
+        )
+        bullets = [
+            "If you want to remember what helped today, tap 'Save to Journal' above.",
+            "Feel free to share anything else on your mind whenever you're ready.",
+        ]
+        return {"message": msg, "bullets": bullets, "crisis_flagged": False}
+
+    # 3. Asking for comparison
+    if _COMPARE_RE.search(clean_msg):
+        body = contrast or (
+            info["similar_notes"]
+            if info
+            else f"Compare what triggered {emotion} with what a calmer or more specific word might capture."
+        )
+        return {
+            "message": f"{shift_note}{body} Looking at what you shared, which label feels closer to your moment right now?",
+            "bullets": [
+                "You can also switch the word in 'Does a different word fit better?' below to update your main summary.",
+            ],
+            "crisis_flagged": False,
+        }
+
+    # 4. Asking why
+    if _WHY_RE.search(clean_msg):
+        causes = info["causes"] if info else ["An everyday challenge or meaningful change."]
+        recog = info["how_to_recognize"] if info else ["Changes in energy, focus, or thoughts."]
+        return {
+            "message": (
+                f"{shift_note}{emotion} often shows up because your mind cares about the outcome. "
+                f"Common triggers include {', '.join(c.lower() for c in causes[:3])}. "
+                f"It often shows up as {', '.join(r.lower() for r in recog[:2])}. Does any of that sound close to what you're feeling?"
+            ),
+            "bullets": info["examples"][:2] if info else [],
+            "crisis_flagged": False,
+        }
+
+    # 5. Asking for reflection / journal prompt
+    if _REFLECT_RE.search(clean_msg):
+        return {
+            "message": (
+                f"{shift_note}Here's a quick sentence starter you can finish here or in your journal: "
+                f"\"Right now I might be feeling {emotion} because... and the one small thing I need most is...\""
+            ),
+            "bullets": [],
+            "crisis_flagged": False,
+        }
+
+    # 6. Time pressure / fear of blanking out / urgent overwhelm
+    if _TIME_PRESSURE_RE.search(clean_msg):
+        msg = _pick_variant(
+            [
+                f"{shift_note}When the clock feels tight, your brain tries to protect you by sounding an alarm—which ironically makes focusing harder. Let's shrink the moment down so it feels doable:",
+                f"{shift_note}That urgency is completely understandable. You don't have to solve everything at once—try just the next 20 minutes:",
+            ],
+            turn_index,
+        )
+        bullets = [
+            "Do 2 rounds of slow breathing first: inhale 4s, hold 4s, exhale 6s.",
+            "Write down only the single most important topic or task—ignore the rest for 20 minutes.",
+            "Test yourself quickly on 3 key points instead of re-reading everything passively.",
+        ]
+        return {
+            "message": f"{msg} Which single tiny piece will you start with right now?",
+            "bullets": bullets,
+            "crisis_flagged": False,
+        }
+
+    # 7. Feeling stuck / still overwhelmed / discouraged
+    if _OVERWHELMED_RE.search(clean_msg):
+        msg = _pick_variant(
+            [
+                f"{shift_note}I hear you—it really does feel tough when {emotion} doesn't fade right away. You don't have to force yourself to feel instantly positive.",
+                f"{shift_note}That sounds genuinely heavy to carry right now. Let's take the pressure down by one notch:",
+            ],
+            turn_index,
+        )
+        active_tips = (reply_topic_data["tips"] if reply_topic_data else base_tips)[:2]
+        bullets = active_tips + [
+            "If this feeling keeps feeling too heavy to handle alone, reaching out to a trusted friend, parent, or counsellor really helps.",
+        ]
+        return {
+            "message": f"{msg} What is one small thing that would give you even 5% more breathing room right now?",
+            "bullets": bullets,
+            "crisis_flagged": False,
+        }
+
+    # 8. Asking explicitly for steps / advice / plan
+    if _STEPS_RE.search(clean_msg):
+        topic = reply_topic_data or original_topic_data
+        tips = (topic["tips"] if topic else base_tips)[:3]
+        msg = _pick_variant(
+            [
+                f"{shift_note}Here's a simple, low-pressure plan you can try right now for {emotion}:",
+                f"{shift_note}Let's keep it concrete and manageable. Pick just ONE of these to try first:",
+            ],
+            turn_index,
+        )
+        return {
+            "message": f"{msg} Which one feels easiest to try in the next 10 minutes?",
+            "bullets": tips,
+            "crisis_flagged": False,
+        }
+
+    # 9. Topic-specific follow-up reply (user added new context about exam/friends/marks/etc.)
+    if reply_topic_data:
+        return {
+            "message": f"{shift_note}Thanks for telling me more. {reply_topic_data['ack']} {reply_topic_data['reflection']}",
+            "bullets": reply_topic_data["tips"][:2],
+            "crisis_flagged": False,
+        }
+
+    # 10. General empathetic conversational reply tied back to the user's message & emotion
+    snippet = clean_msg if len(clean_msg) <= 90 else f"{clean_msg[:87]}..."
+    lead = _pick_variant(
+        [
+            f"{shift_note}I hear you—\"{snippet}\" adds helpful context to what you're going through with {emotion}.",
+            f"{shift_note}Thanks for sharing that detail. It makes sense that \"{snippet}\" is staying on your mind right now.",
+            f"{shift_note}Putting that into words takes real self-awareness, especially when you're navigating {emotion}.",
+        ],
+        turn_index,
+    )
+    tail = _pick_variant(
+        [
+            "Would it help more right now to break down one practical next step, or just unpack why it feels this way?",
+            "If a close friend told you that exact same thing, what kind advice would you give them first?",
+            "What part of that feels inside your control today, even if it's something very small?",
+        ],
+        turn_index,
+    )
+    return {
+        "message": f"{lead} {tail}",
+        "bullets": base_tips[:1] if turn_index % 2 == 0 else [],
+        "crisis_flagged": False,
+    }

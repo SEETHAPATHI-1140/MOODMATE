@@ -212,6 +212,20 @@ def test_prediction_endpoint_when_model_ready(client: TestClient):
         )
         assert fu.status_code == 200
         assert fu.json()["message"]
+        # Free-text chatbot reply endpoint works and persists history
+        chat = client.post(
+            f"/api/emotions/{pred['id']}/chat",
+            headers=headers,
+            json={"message": "I only have 2 hours left and I am scared I will blank out."},
+        )
+        assert chat.status_code == 201
+        chat_data = chat.json()
+        assert chat_data["user_message"]["role"] == "user"
+        assert chat_data["assistant_message"]["role"] == "assistant"
+        assert chat_data["assistant_message"]["content"]
+        hist = client.get("/api/emotions/history", headers=headers).json()
+        matched = next(h for h in hist if h["id"] == pred["id"])
+        assert len(matched["chat_messages"]) >= 4
         # User can correct predicted emotion and reply updates
         corr = client.put(
             f"/api/emotions/{pred['id']}/correct",

@@ -82,6 +82,38 @@ class EmotionPrediction(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
     user: Mapped[User] = relationship(back_populates="predictions")
+    chat_messages: Mapped[list[EmotionChatMessage]] = relationship(
+        back_populates="prediction",
+        cascade="all, delete-orphan",
+        order_by="EmotionChatMessage.id",
+    )
+
+
+class EmotionChatMessage(Base):
+    """Stores follow-up multi-turn chatbot messages inside an emotion check."""
+
+    __tablename__ = "emotion_chat_messages"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    prediction_id: Mapped[int] = mapped_column(
+        ForeignKey("emotion_predictions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    role: Mapped[str] = mapped_column(String(16), nullable=False)  # user | assistant
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    bullets_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    detected_emotion: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    detected_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    crisis_flagged: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    prediction: Mapped[EmotionPrediction] = relationship(back_populates="chat_messages")
 
 
 class JournalEntry(Base):
