@@ -235,6 +235,18 @@ def test_prediction_endpoint_when_model_ready(client: TestClient):
         assert corr.status_code == 200
         assert corr.json()["corrected_emotion"] == "Anxiety"
         assert "Anxiety" in corr.json()["reply"]["title"]
+        mgmt_rec = corr.json()["management_recommendation"]
+        assert mgmt_rec is not None
+        assert mgmt_rec["primary_activity"]["link"] == "/manage?activity=box-breathing"
+        assert mgmt_rec["mood_booster"]
+        # Positive emotions should not trigger a distress management banner
+        corr_happy = client.put(
+            f"/api/emotions/{pred['id']}/correct",
+            headers=headers,
+            json={"corrected_emotion": "Happiness"},
+        )
+        assert corr_happy.status_code == 200
+        assert corr_happy.json()["management_recommendation"] is None
     else:
         assert resp.status_code == 503
 

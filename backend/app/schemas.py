@@ -120,6 +120,24 @@ class EmotionChatResponse(BaseModel):
     assistant_message: ChatMessageItem
 
 
+class RecommendedActivity(BaseModel):
+    id: str
+    title: str
+    category: str
+    duration: str
+    reason: str
+    link: str
+
+
+class ManagementRecommendation(BaseModel):
+    headline: str
+    message: str
+    mood_booster: str
+    severity: Literal["gentle", "priority"] = "gentle"
+    primary_activity: RecommendedActivity
+    alternatives: list[RecommendedActivity] = Field(default_factory=list)
+
+
 class EmotionPredictionResponse(BaseModel):
     id: int
     input_text: str
@@ -133,6 +151,7 @@ class EmotionPredictionResponse(BaseModel):
     related_emotion_id: str | None = None
     suggested_responses: list[str]
     reply: EmotionReply
+    management_recommendation: ManagementRecommendation | None = None
     chat_messages: list[ChatMessageItem] = Field(default_factory=list)
     created_at: datetime
 

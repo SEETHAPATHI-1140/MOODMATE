@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, Clock, HeartHandshake, Info } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { CheckCircle2, Clock, HeartHandshake, Info, Sparkles } from "lucide-react";
 import { api } from "../api/client.js";
 import { BreathingTimer } from "../components/BreathingTimer.jsx";
 import { EmotionBadge } from "../components/EmotionBadge.jsx";
 
 export default function ManagementPage() {
+  const [searchParams] = useSearchParams();
+  const preferredId = searchParams.get("activity") || "";
   const [activities, setActivities] = useState([]);
   const [disclaimer, setDisclaimer] = useState("");
   const [filter, setFilter] = useState("All");
@@ -19,6 +22,16 @@ export default function ManagementPage() {
   useEffect(() => {
     loadActivities();
   }, []);
+
+  useEffect(() => {
+    if (!preferredId || activities.length === 0) return;
+    setFilter("All");
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById(`activity-${preferredId}`);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [preferredId, activities]);
 
   const markDone = async (id, title) => {
     const res = await api.post("/api/learning/complete", {
@@ -78,18 +91,30 @@ export default function ManagementPage() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        {visible.map((act) => (
+        {visible.map((act) => {
+          const isPreferred = preferredId === act.id;
+          return (
           <div
             key={act.id}
-            className={`flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900 ${
-              act.interactive === "breathing" ? "lg:col-span-2" : ""
-            }`}
+            id={`activity-${act.id}`}
+            className={`flex flex-col justify-between rounded-3xl border bg-white p-6 shadow-xs transition dark:bg-slate-900 ${
+              isPreferred
+                ? "border-emerald-400 ring-2 ring-emerald-300/70 dark:border-emerald-500 dark:ring-emerald-700/60"
+                : "border-slate-200/80 dark:border-slate-800"
+            } ${act.interactive === "breathing" ? "lg:col-span-2" : ""}`}
           >
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-3 py-1 text-[11px] font-bold text-sky-700 dark:bg-sky-950/60 dark:text-sky-300">
-                  <HeartHandshake className="h-3.5 w-3.5" /> {act.category}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-3 py-1 text-[11px] font-bold text-sky-700 dark:bg-sky-950/60 dark:text-sky-300">
+                    <HeartHandshake className="h-3.5 w-3.5" /> {act.category}
+                  </span>
+                  {isPreferred && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">
+                      <Sparkles className="h-3 w-3" /> Recommended for you
+                    </span>
+                  )}
+                </div>
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
                   <Clock className="h-3.5 w-3.5" /> {act.duration}
                 </span>
@@ -137,7 +162,8 @@ export default function ManagementPage() {
               {act.completed ? "Completed (+15 pts earned)" : "I Tried This Activity (+15 pts)"}
             </button>
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

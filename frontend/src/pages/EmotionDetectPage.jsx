@@ -5,11 +5,13 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  HeartHandshake,
   Info,
   LifeBuoy,
   MessageCircleHeart,
   NotebookPen,
   Send,
+  SmilePlus,
   Sparkles,
   Trash2,
 } from "lucide-react";
@@ -594,6 +596,108 @@ export default function EmotionDetectPage() {
               </p>
             </form>
           </div>
+
+          {/* Emotion Management Center Suggestion (for distressing / challenging emotions) */}
+          {result.management_recommendation && (
+            <div
+              className={`rounded-2xl border p-5 ${
+                result.management_recommendation.severity === "priority"
+                  ? "border-rose-300 bg-gradient-to-br from-rose-50 via-white to-amber-50/70 dark:border-rose-800 dark:from-rose-950/40 dark:via-slate-900 dark:to-amber-950/20"
+                  : "border-emerald-200/90 bg-gradient-to-br from-emerald-50/80 via-white to-sky-50/80 dark:border-emerald-800/70 dark:from-emerald-950/35 dark:via-slate-900 dark:to-sky-950/25"
+              }`}
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white shadow-xs ${
+                      result.management_recommendation.severity === "priority"
+                        ? "bg-gradient-to-br from-rose-500 to-amber-500"
+                        : "bg-gradient-to-br from-emerald-500 to-sky-500"
+                    }`}
+                  >
+                    <HeartHandshake className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                          result.management_recommendation.severity === "priority"
+                            ? "bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-200"
+                            : "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-200"
+                        }`}
+                      >
+                        {result.management_recommendation.severity === "priority"
+                          ? "Support & Care First"
+                          : "Emotion Management Suggestion"}
+                      </span>
+                    </div>
+                    <h3 className="mt-1.5 text-sm font-extrabold text-slate-900 dark:text-white sm:text-base">
+                      {result.management_recommendation.headline}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                      {result.management_recommendation.message}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Preferred Option */}
+              <div className="mt-4 flex flex-col justify-between gap-3 rounded-xl border border-emerald-200/80 bg-white/90 p-4 shadow-xs dark:border-slate-700 dark:bg-slate-800/80 sm:flex-row sm:items-center">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-md bg-sky-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sky-700 dark:bg-sky-950/70 dark:text-sky-300">
+                      Preferred Option
+                    </span>
+                    <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      {result.management_recommendation.primary_activity.category} ·{" "}
+                      {result.management_recommendation.primary_activity.duration}
+                    </span>
+                  </div>
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">
+                    {result.management_recommendation.primary_activity.title}
+                  </p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    {result.management_recommendation.primary_activity.reason}
+                  </p>
+                </div>
+                <Link
+                  to={result.management_recommendation.primary_activity.link}
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-sky-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:from-emerald-700 hover:to-sky-700"
+                >
+                  Open Preferred Option
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+
+              {/* Mood Booster */}
+              <div className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-900 dark:bg-amber-950/35 dark:text-amber-200">
+                <SmilePlus className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <span>
+                  <strong>To help you feel happier: </strong>
+                  {result.management_recommendation.mood_booster}
+                </span>
+              </div>
+
+              {/* Secondary options + Full center link */}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {result.management_recommendation.alternatives?.map((alt) => (
+                  <Link
+                    key={alt.id}
+                    to={alt.link}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:border-emerald-300 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  >
+                    Also try: {alt.title} ({alt.duration})
+                  </Link>
+                ))}
+                <Link
+                  to="/manage"
+                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-bold text-sky-700 hover:underline dark:text-sky-300"
+                >
+                  Visit Emotion Management Center →
+                </Link>
+              </div>
+            </div>
+          )}
 
           {/* Probability Bars */}
           <div className="space-y-2.5 border-t border-slate-100 pt-4 dark:border-slate-800">

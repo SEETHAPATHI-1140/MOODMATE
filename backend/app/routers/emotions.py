@@ -17,7 +17,12 @@ from app.database import get_db
 from app.gamification import award_points_and_update_streak
 from app.ml_service import ml_service
 from app.models import EmotionChatMessage, EmotionPrediction, User
-from app.reply_engine import generate_chat_reply, generate_followup_reply, generate_reply
+from app.reply_engine import (
+    build_management_recommendation,
+    generate_chat_reply,
+    generate_followup_reply,
+    generate_reply,
+)
 from app.schemas import (
     ChatMessageItem,
     EmotionChatRequest,
@@ -27,6 +32,7 @@ from app.schemas import (
     EmotionPredictRequest,
     EmotionPredictionResponse,
     EmotionReply,
+    ManagementRecommendation,
     PredictionCandidate,
 )
 
@@ -69,6 +75,10 @@ def _serialize_prediction(row: EmotionPrediction) -> EmotionPredictionResponse:
         crisis_flagged=bool(row.crisis_flagged),
         is_corrected=bool(row.corrected_emotion),
     )
+    mgmt_data = build_management_recommendation(
+        active_emotion,
+        crisis_flagged=bool(row.crisis_flagged),
+    )
     return EmotionPredictionResponse(
         id=row.id,
         input_text=row.input_text,
@@ -82,6 +92,7 @@ def _serialize_prediction(row: EmotionPrediction) -> EmotionPredictionResponse:
         related_emotion_id=emotion_info["id"] if emotion_info else None,
         suggested_responses=emotion_info["healthy_responses"] if emotion_info else [],
         reply=EmotionReply(**reply_data),
+        management_recommendation=ManagementRecommendation(**mgmt_data) if mgmt_data else None,
         chat_messages=[_serialize_chat_message(m) for m in (row.chat_messages or [])],
         created_at=row.created_at,
     )

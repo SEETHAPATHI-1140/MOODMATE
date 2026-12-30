@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from app.content import COMPARISONS, find_emotion_for_label
+from app.content import COMPARISONS, MANAGEMENT_ACTIVITIES, find_emotion_for_label
 
 TOPIC_RULES: list[tuple[str, re.Pattern[str], dict[str, Any]]] = [
     (
@@ -549,4 +549,159 @@ def generate_chat_reply(
         "message": f"{lead} {tail}",
         "bullets": base_tips[:1] if turn_index % 2 == 0 else [],
         "crisis_flagged": False,
+    }
+
+
+_ACTIVITY_BY_ID = {a["id"]: a for a in MANAGEMENT_ACTIVITIES}
+
+# Maps challenging emotions that can weigh on student well-being to preferred
+# Emotion Management Center tools + mood-lifting ideas.
+_DISTRESS_RECOMMENDATION_MAP: dict[str, dict[str, Any]] = {
+    "anxiety": {
+        "headline": "Feeling anxious? Let's help calm your mind right now",
+        "message": (
+            "Worry and tension can drain your focus and well-being if they build up. "
+            "Try your preferred calming reset in the Emotion Management Center to feel steadier and lighter."
+        ),
+        "mood_booster": "After 2 minutes of breathing, play one calming song or drink cold water to reset your mood.",
+        "primary": ("box-breathing", "Slows a racing heartbeat and gently lowers anxious tension in 2 minutes."),
+        "secondary": [("grounding-54321", "Brings 'what if' thoughts back to the calm present moment.")],
+    },
+    "fear": {
+        "headline": "Feeling scared or on edge? Start with a quick grounding reset",
+        "message": (
+            "Alert feelings take a lot of energy. First make sure you feel physically safe, "
+            "then use the Emotion Management Center to help your body stand down and feel secure."
+        ),
+        "mood_booster": "Move near good lighting, a trusted friend, or a favorite comforting routine once you feel safe.",
+        "primary": ("grounding-54321", "Quickly anchors your attention using your five senses."),
+        "secondary": [("box-breathing", "Steadies your breathing so your mind feels clearer and calmer.")],
+    },
+    "stress": {
+        "headline": "Carrying heavy stress? Take a quick reset before pushing harder",
+        "message": (
+            "Ongoing stress can affect your sleep, mood, and concentration. "
+            "Use the Emotion Management Center to break the load down into something lighter and manageable."
+        ),
+        "mood_booster": "Tick off just one tiny task, then reward yourself with a 5-minute stretch, snack, or fresh air.",
+        "primary": ("micro-task-plan", "Turns an overwhelming list into calm 15–20 minute steps."),
+        "secondary": [("box-breathing", "Releases physical tension so you can think clearly again.")],
+    },
+    "sadness": {
+        "headline": "Feeling low? Here's a gentle way to lift your mood",
+        "message": (
+            "Heavy days can weigh on your well-being. You don't have to rush past sadness—try a gentle, "
+            "comforting reset in the Emotion Management Center to bring a little warmth back into your day."
+        ),
+        "mood_booster": "Message a friend you like, step into sunlight for 5 minutes, or listen to a song that comforts you.",
+        "primary": ("gratitude-pause", "Gently balances heavy thoughts by noticing three small good things."),
+        "secondary": [("active-study-break", "Fresh air and movement naturally help lift low energy.")],
+    },
+    "disappointment": {
+        "headline": "Feeling let down? Be kind to yourself and reset",
+        "message": (
+            "Unmet expectations can sting and lower your motivation. "
+            "Try the preferred reframe activity in the Emotion Management Center to feel encouraged again."
+        ),
+        "mood_booster": "Treat yourself to a small break doing something you genuinely enjoy—one setback never defines you.",
+        "primary": ("positive-reflection", "Helps shift harsh self-criticism into fair, encouraging thoughts."),
+        "secondary": [("gratitude-pause", "Reminds you of efforts and bright spots that still count today.")],
+    },
+    "anger": {
+        "headline": "Strong emotions running high? Cool down safely first",
+        "message": (
+            "Intense anger can drain your energy and escalate moments quickly. "
+            "A short pause in the Emotion Management Center helps you release the heat and regain calm control."
+        ),
+        "mood_booster": "Splash cool water on your face, take a brisk 5-minute walk, or put on upbeat music once cooled down.",
+        "primary": ("mindful-pause", "Creates calm breathing room before reacting or replying."),
+        "secondary": [("box-breathing", "Helps slow your pulse and ease physical tension fast.")],
+    },
+    "frustration": {
+        "headline": "Feeling stuck and drained? Refresh your energy first",
+        "message": (
+            "Long stretches of frustration can wear down your patience and mood. "
+            "Step into the Emotion Management Center for a quick recharge so you can come back feeling lighter."
+        ),
+        "mood_booster": "Take a brief laugh or stretch break away from the screen—fresh eyes bring faster clarity.",
+        "primary": ("active-study-break", "Resets tired eyes, posture, and mental energy in 5 minutes."),
+        "secondary": [("micro-task-plan", "Splits the blocking task into one small, win-able piece.")],
+    },
+    "embarrassment": {
+        "headline": "Replaying an awkward moment? Ease the pressure on yourself",
+        "message": (
+            "Self-conscious feelings can feel louder than they need to be. "
+            "Use the Emotion Management Center to reframe the moment kindly and move on feeling lighter."
+        ),
+        "mood_booster": "Think of a funny memory everyone forgot about—a gentle smile breaks the spotlight effect.",
+        "primary": ("positive-reflection", "Replaces harsh replay thoughts with kind, realistic perspective."),
+        "secondary": [("mindful-pause", "Helps name the blush moment and let it pass calmly.")],
+    },
+    "remorse": {
+        "headline": "Feeling heavy regret? Turn care into a calm next step",
+        "message": (
+            "Carrying guilt without direction can weigh on your well-being. "
+            "Try the Emotion Management Center to process it kindly and pick one healthy step forward."
+        ),
+        "mood_booster": "Once you decide one honest step (like a kind apology), allow yourself space to breathe and smile again.",
+        "primary": ("positive-reflection", "Encourages accountability with kindness instead of self-blame."),
+        "secondary": [("gratitude-pause", "Supports emotional balance as you move forward thoughtfully.")],
+    },
+}
+
+
+def build_management_recommendation(
+    emotion: str,
+    *,
+    crisis_flagged: bool = False,
+) -> dict[str, Any] | None:
+    """Returns a tailored Emotion Management Center suggestion for challenging emotions."""
+    low = emotion.lower().strip()
+    config = _DISTRESS_RECOMMENDATION_MAP.get(low)
+
+    if config is None:
+        if not crisis_flagged:
+            return None
+        config = {
+            "headline": "You deserve calm care and real human support",
+            "message": (
+                "If things feel heavy or overwhelming right now, please reach out to a trusted person or helpline "
+                "using the Help button above. You can also try a gentle breathing reset in the Emotion Management Center."
+            ),
+            "mood_booster": "Sit somewhere safe with a trusted friend, parent, or counsellor nearby.",
+            "primary": ("box-breathing", "A steady 2-minute rhythm to help settle your breathing while reaching out."),
+            "secondary": [("grounding-54321", "Gently anchors you in your immediate safe surroundings.")],
+        }
+
+    def _to_item(act_id: str, reason: str) -> dict[str, str] | None:
+        act = _ACTIVITY_BY_ID.get(act_id)
+        if not act:
+            return None
+        return {
+            "id": act["id"],
+            "title": act["title"],
+            "category": act["category"],
+            "duration": act["duration"],
+            "reason": reason,
+            "link": f"/manage?activity={act['id']}",
+        }
+
+    primary_id, primary_reason = config["primary"]
+    primary_item = _to_item(primary_id, primary_reason)
+    if not primary_item:
+        return None
+
+    alternatives = []
+    for sec_id, sec_reason in config.get("secondary", []):
+        sec_item = _to_item(sec_id, sec_reason)
+        if sec_item:
+            alternatives.append(sec_item)
+
+    return {
+        "headline": config["headline"],
+        "message": config["message"],
+        "mood_booster": config["mood_booster"],
+        "severity": "priority" if crisis_flagged else "gentle",
+        "primary_activity": primary_item,
+        "alternatives": alternatives,
     }
