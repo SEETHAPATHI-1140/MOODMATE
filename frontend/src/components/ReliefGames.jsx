@@ -304,8 +304,15 @@ function BubblePopGame({ onComplete, soundOn, userName, onNext }) {
   );
 }
 
+const SPEED_MODES = [
+  { id: "relaxed", label: "🐢 Relaxed", ms: 2600 },
+  { id: "steady", label: "🚶 Steady", ms: 1900 },
+  { id: "brisk", label: "🏃 Brisk", ms: 1400 },
+];
+
 function ColorFocusGame({ onComplete, soundOn, userName, onNext }) {
-  const ROUND_SECONDS = 25;
+  const ROUND_SECONDS = 30;
+  const [speedId, setSpeedId] = useState("relaxed");
   const [running, setRunning] = useState(false);
   const [finished, setFinished] = useState(false);
   const [timeLeft, setTimeLeft] = useState(ROUND_SECONDS);
@@ -316,6 +323,19 @@ function ColorFocusGame({ onComplete, soundOn, userName, onNext }) {
   const moveTimerRef = useRef(null);
   const rewardedRef = useRef(false);
   const first = userName ? userName.split(" ")[0] : "Superstar";
+  const currentSpeed = SPEED_MODES.find((m) => m.id === speedId) || SPEED_MODES[0];
+
+  const scheduleMove = (delayMs) => {
+    if (moveTimerRef.current) window.clearTimeout(moveTimerRef.current);
+    moveTimerRef.current = window.setTimeout(() => {
+      setActiveTile((prev) => {
+        let next = Math.floor(Math.random() * 9);
+        if (next === prev) next = (next + 1) % 9;
+        return next;
+      });
+      scheduleMove(delayMs);
+    }, delayMs);
+  };
 
   useEffect(() => {
     if (!running) return undefined;
@@ -333,21 +353,20 @@ function ColorFocusGame({ onComplete, soundOn, userName, onNext }) {
   }, [running]);
 
   useEffect(() => {
-    if (!running) return undefined;
-    moveTimerRef.current = window.setInterval(() => {
-      setActiveTile((prev) => {
-        let next = Math.floor(Math.random() * 9);
-        if (next === prev) next = (next + 1) % 9;
-        return next;
-      });
-    }, 1350);
-    return () => window.clearInterval(moveTimerRef.current);
-  }, [running]);
+    if (!running) {
+      if (moveTimerRef.current) window.clearTimeout(moveTimerRef.current);
+      return undefined;
+    }
+    scheduleMove(currentSpeed.ms);
+    return () => {
+      if (moveTimerRef.current) window.clearTimeout(moveTimerRef.current);
+    };
+  }, [running, currentSpeed.ms]);
 
   useEffect(() => {
     if (finished) {
       setBest((b) => Math.max(b, score));
-      if (score >= 5 && !rewardedRef.current) {
+      if (score >= 3 && !rewardedRef.current) {
         rewardedRef.current = true;
         playCelebrationChime(soundOn);
         onComplete("game-color-focus", "Active Reflex Tap");
@@ -376,6 +395,8 @@ function ColorFocusGame({ onComplete, soundOn, userName, onNext }) {
         if (next === prev) next = (next + 2) % 9;
         return next;
       });
+      // Reset wait window so the new tile always stays full duration!
+      scheduleMove(currentSpeed.ms);
     } else {
       setStreak(0);
     }
@@ -387,7 +408,7 @@ function ColorFocusGame({ onComplete, soundOn, userName, onNext }) {
         <div>
           <h3 className="text-base font-extrabold">⚡ Active Reflex Tap</h3>
           <p className="text-xs text-slate-600 dark:text-slate-300">
-            Tap the glowing energy tile quickly to refresh your focus and lift your energy!
+            Tap the glowing star at a comfortable pace—no rush! Pick your speed below.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
@@ -410,6 +431,26 @@ function ColorFocusGame({ onComplete, soundOn, userName, onNext }) {
         </div>
       </div>
 
+      {/* Pace selector */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">Speed:</span>
+        {SPEED_MODES.map((mode) => (
+          <button
+            key={mode.id}
+            type="button"
+            disabled={running}
+            onClick={() => setSpeedId(mode.id)}
+            className={`rounded-full border px-3 py-1 text-[11px] font-bold transition disabled:opacity-60 ${
+              speedId === mode.id
+                ? "border-amber-500 bg-amber-100 text-amber-900 dark:border-amber-500 dark:bg-amber-950/70 dark:text-amber-200"
+                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+            }`}
+          >
+            {mode.label}
+          </button>
+        ))}
+      </div>
+
       {/* Live Timer Bar */}
       <div className="h-2.5 w-full overflow-hidden rounded-full bg-amber-100 dark:bg-slate-800">
         <div
@@ -418,11 +459,11 @@ function ColorFocusGame({ onComplete, soundOn, userName, onNext }) {
         />
       </div>
 
-      {finished && score >= 5 ? (
+      {finished && score >= 3 ? (
         <CelebrationCard
           emojiRow="⚡🏆🔥🌟😄"
           title={`Amazing energy, ${first}! Look at that sharp focus! 🚀`}
-          subtitle="You just shook off heavy stress with pure action! Keep that awesome smile and confident energy going today! 🙌✨"
+          subtitle="You just shook off heavy stress at your own comfortable pace! Keep that awesome smile and confident energy going today! 🙌✨"
           statText={`Final Score: ${score} hits · Best: ${Math.max(best, score)} 🎯`}
           nextLabel="Try Wellness Match 🧠"
           onReplay={start}
@@ -434,8 +475,8 @@ function ColorFocusGame({ onComplete, soundOn, userName, onNext }) {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/95 px-4 py-3 text-xs shadow-xs dark:bg-slate-800">
               <span className="font-semibold text-slate-700 dark:text-slate-200">
                 {finished
-                  ? `So close (${score} hits)! Hit 5+ to celebrate and unlock +15 pts 💪`
-                  : "25-second active focus sprint! Ready to boost your mood? ⚡😄"}
+                  ? `Good warm-up (${score} hits)! Tap 3+ stars to celebrate and unlock +15 pts 💪`
+                  : `30-second gentle focus sprint (${currentSpeed.label}). Ready? ⚡😄`}
               </span>
               <button
                 type="button"
@@ -565,7 +606,7 @@ function CalmMemoryGame({ onComplete, soundOn, userName, onNext }) {
           title={`Brilliant match, ${first}! You nailed all 6 wellness habits! 🏆`}
           subtitle="Every healthy little habit—breathing, water, sunlight, music, stretching, smiling—makes hard days lighter. So proud of you! 🥰🌻"
           statText={`Completed in ${moves} moves · All 6 habits matched 💚`}
-          nextLabel="Play Bubble Pop Calm 🫧"
+          nextLabel="Play Calm Math Spark 🔢"
           onReplay={reset}
           onNext={onNext}
         />
@@ -604,10 +645,251 @@ function CalmMemoryGame({ onComplete, soundOn, userName, onNext }) {
   );
 }
 
+function makeMathQuestion(index) {
+  const ops = ["+", "-", "+"];
+  const op = ops[index % ops.length];
+  let a = 6 + Math.floor(Math.random() * 18);
+  let b = 4 + Math.floor(Math.random() * 14);
+  if (op === "-" && b > a) [a, b] = [b, a];
+  const answer = op === "+" ? a + b : a - b;
+  const options = new Set([answer]);
+  while (options.size < 4) {
+    const offset = [-5, -3, -2, -1, 1, 2, 3, 5][Math.floor(Math.random() * 8)];
+    const candidate = answer + offset;
+    if (candidate >= 0) options.add(candidate);
+  }
+  const shuffled = Array.from(options).sort(() => Math.random() - 0.5);
+  return { prompt: `${a} ${op} ${b} = ?`, answer, options: shuffled };
+}
+
+function CalmMathSparkGame({ onComplete, soundOn, userName, onNext }) {
+  const TOTAL = 5;
+  const [round, setRound] = useState(0);
+  const [question, setQuestion] = useState(() => makeMathQuestion(0));
+  const [feedback, setFeedback] = useState("");
+  const [solved, setSolved] = useState(0);
+  const [done, setDone] = useState(false);
+  const first = userName ? userName.split(" ")[0] : "Genius";
+
+  const pickOption = (value) => {
+    if (done) return;
+    if (value === question.answer) {
+      playSoftPop(soundOn);
+      const nextSolved = solved + 1;
+      setSolved(nextSolved);
+      if (round + 1 >= TOTAL) {
+        setDone(true);
+        playCelebrationChime(soundOn);
+        onComplete("game-math-spark", "Calm Math Spark");
+      } else {
+        setFeedback("Nice! Sharp thinking! ✨");
+        const nextRound = round + 1;
+        setRound(nextRound);
+        setQuestion(makeMathQuestion(nextRound));
+      }
+    } else {
+      setFeedback("Almost there! Try another number 😊");
+    }
+  };
+
+  const reset = () => {
+    setRound(0);
+    setSolved(0);
+    setDone(false);
+    setFeedback("");
+    setQuestion(makeMathQuestion(0));
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-base font-extrabold">🔢 Calm Math Spark</h3>
+          <p className="text-xs text-slate-600 dark:text-slate-300">
+            5 gentle brain warm-up puzzles—no timer! Switches your mind from worry to clear focus.
+          </p>
+        </div>
+        <div className="flex items-center gap-2 text-xs font-bold">
+          <span className="rounded-full bg-teal-100 px-3 py-1 text-teal-800 dark:bg-teal-950/70 dark:text-teal-300">
+            Solved: {solved} / {TOTAL}
+          </span>
+          <button
+            type="button"
+            onClick={reset}
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          >
+            <RotateCcw className="h-3.5 w-3.5" /> New Set
+          </button>
+        </div>
+      </div>
+
+      <div className="h-2.5 w-full overflow-hidden rounded-full bg-teal-100 dark:bg-slate-800">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-teal-500 via-sky-500 to-emerald-500 transition-all duration-300"
+          style={{ width: `${(solved / TOTAL) * 100}%` }}
+        />
+      </div>
+
+      {done ? (
+        <CelebrationCard
+          emojiRow="🔢🧠✨🎉😄"
+          title={`Sharp mind, ${first}! All 5 brain sparks solved! 🌟`}
+          subtitle="Simple logical puzzles gently quiet overthinking and wake up your focus. Your brain just got a fresh boost! 💪🚀"
+          statText="5 / 5 puzzles solved with zero rush ✅"
+          nextLabel="Try Color-Word Focus 🎨"
+          onReplay={reset}
+          onNext={onNext}
+        />
+      ) : (
+        <div className="rounded-3xl border border-teal-200/80 bg-gradient-to-br from-teal-50/80 via-white to-sky-50/70 p-6 text-center shadow-inner dark:border-slate-700 dark:from-slate-800/90 dark:via-slate-900 dark:to-teal-950/30">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+            Puzzle {round + 1} of {TOTAL}
+          </p>
+          <p className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
+            {question.prompt}
+          </p>
+          <div className="mx-auto mt-5 grid max-w-sm grid-cols-2 gap-3">
+            {question.options.map((opt) => (
+              <button
+                key={opt}
+                type="button"
+                onClick={() => pickOption(opt)}
+                className="cursor-pointer rounded-2xl border border-teal-200 bg-white py-3.5 text-lg font-extrabold text-slate-800 shadow-xs transition hover:-translate-y-0.5 hover:border-teal-400 hover:bg-teal-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:hover:border-teal-500"
+              >
+                {opt}
+              </button>
+            ))}
+          </div>
+          {feedback && (
+            <p className="mt-4 text-xs font-bold text-emerald-700 dark:text-emerald-300">{feedback}</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const STROOP_COLORS = [
+  { name: "Red", textClass: "text-rose-600 dark:text-rose-400", btnClass: "bg-rose-500 hover:bg-rose-600 text-white" },
+  { name: "Blue", textClass: "text-sky-600 dark:text-sky-400", btnClass: "bg-sky-500 hover:bg-sky-600 text-white" },
+  { name: "Green", textClass: "text-emerald-600 dark:text-emerald-400", btnClass: "bg-emerald-500 hover:bg-emerald-600 text-white" },
+  { name: "Purple", textClass: "text-violet-600 dark:text-violet-400", btnClass: "bg-violet-500 hover:bg-violet-600 text-white" },
+];
+
+function makeStroopRound() {
+  const wordIdx = Math.floor(Math.random() * STROOP_COLORS.length);
+  let inkIdx = Math.floor(Math.random() * STROOP_COLORS.length);
+  if (inkIdx === wordIdx) inkIdx = (inkIdx + 1) % STROOP_COLORS.length;
+  return { word: STROOP_COLORS[wordIdx].name, ink: STROOP_COLORS[inkIdx] };
+}
+
+function StroopColorGame({ onComplete, soundOn, userName, onNext }) {
+  const TOTAL = 6;
+  const [current, setCurrent] = useState(makeStroopRound);
+  const [score, setScore] = useState(0);
+  const [feedback, setFeedback] = useState("Tap the INK COLOR you see—not the word written!");
+  const [done, setDone] = useState(false);
+  const first = userName ? userName.split(" ")[0] : "Rockstar";
+
+  const choose = (colorName) => {
+    if (done) return;
+    if (colorName === current.ink.name) {
+      playSoftPop(soundOn);
+      const nextScore = score + 1;
+      setScore(nextScore);
+      if (nextScore >= TOTAL) {
+        setDone(true);
+        playCelebrationChime(soundOn);
+        onComplete("game-color-word", "Color-Word Focus");
+      } else {
+        setFeedback("Spot on! Great brain focus! 🌟");
+        setCurrent(makeStroopRound());
+      }
+    } else {
+      setFeedback(`Tricky one! Look at the ink color (${current.ink.name}) 😉`);
+    }
+  };
+
+  const reset = () => {
+    setScore(0);
+    setDone(false);
+    setFeedback("Tap the INK COLOR you see—not the word written!");
+    setCurrent(makeStroopRound());
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-base font-extrabold">🎨 Color-Word Focus</h3>
+          <p className="text-xs text-slate-600 dark:text-slate-300">
+            Classic brain-awakener: ignore the word and tap the <strong>INK color</strong>!
+          </p>
+        </div>
+        <div className="flex items-center gap-2 text-xs font-bold">
+          <span className="rounded-full bg-pink-100 px-3 py-1 text-pink-800 dark:bg-pink-950/70 dark:text-pink-300">
+            {score} / {TOTAL} matched
+          </span>
+          <button
+            type="button"
+            onClick={reset}
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          >
+            <RotateCcw className="h-3.5 w-3.5" /> Reset
+          </button>
+        </div>
+      </div>
+
+      <div className="h-2.5 w-full overflow-hidden rounded-full bg-pink-100 dark:bg-slate-800">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-rose-500 via-sky-500 to-emerald-500 transition-all duration-300"
+          style={{ width: `${(score / TOTAL) * 100}%` }}
+        />
+      </div>
+
+      {done ? (
+        <CelebrationCard
+          emojiRow="🎨🌈🧠🏆🥳"
+          title={`Super focus, ${first}! Your brain is wide awake! ✨`}
+          subtitle="You just beat a classic attention puzzle—that breaks rumination fast and boosts mental agility! Keep smiling! 😄💫"
+          statText="6 / 6 ink colors spotted accurately 🎯"
+          nextLabel="Play Bubble Pop Calm 🫧"
+          onReplay={reset}
+          onNext={onNext}
+        />
+      ) : (
+        <div className="rounded-3xl border border-pink-200/80 bg-gradient-to-br from-rose-50/70 via-white to-violet-50/70 p-6 text-center shadow-inner dark:border-slate-700 dark:from-slate-800/90 dark:via-slate-900 dark:to-violet-950/30">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            What color is the ink?
+          </p>
+          <p className={`mt-2 text-4xl font-black uppercase tracking-widest sm:text-5xl ${current.ink.textClass}`}>
+            {current.word}
+          </p>
+          <div className="mx-auto mt-6 grid max-w-md grid-cols-2 gap-3 sm:grid-cols-4">
+            {STROOP_COLORS.map((c) => (
+              <button
+                key={c.name}
+                type="button"
+                onClick={() => choose(c.name)}
+                className={`cursor-pointer rounded-2xl py-3 text-xs font-extrabold shadow-sm transition hover:-translate-y-0.5 active:scale-95 sm:text-sm ${c.btnClass}`}
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+          <p className="mt-4 text-xs font-semibold text-slate-600 dark:text-slate-300">{feedback}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 const GAME_TABS = [
-  { id: "bubble", emoji: "🫧", label: "Bubble Pop Calm", desc: "Release stress", itemId: "game-bubble-pop" },
-  { id: "reflex", emoji: "⚡", label: "Active Reflex Tap", desc: "Energize focus", itemId: "game-color-focus" },
+  { id: "bubble", emoji: "🫧", label: "Bubble Pop", desc: "Release stress", itemId: "game-bubble-pop" },
+  { id: "reflex", emoji: "⚡", label: "Reflex Tap", desc: "Gentle speed", itemId: "game-color-focus" },
   { id: "memory", emoji: "🧠", label: "Wellness Match", desc: "Calm memory", itemId: "game-memory-match" },
+  { id: "math", emoji: "🔢", label: "Math Spark", desc: "Wake up brain", itemId: "game-math-spark" },
+  { id: "stroop", emoji: "🎨", label: "Color Focus", desc: "Sharp focus", itemId: "game-color-word" },
 ];
 
 export function ReliefGames({ onComplete, userName }) {
@@ -621,7 +903,7 @@ export function ReliefGames({ onComplete, userName }) {
   };
 
   const goNext = () => {
-    const order = ["bubble", "reflex", "memory"];
+    const order = ["bubble", "reflex", "memory", "math", "stroop"];
     const nextIdx = (order.indexOf(activeTab) + 1) % order.length;
     setActiveTab(order[nextIdx]);
   };
@@ -645,7 +927,7 @@ export function ReliefGames({ onComplete, userName }) {
                 <h2 className="text-lg font-extrabold sm:text-xl">Active Relief Mini-Games 🎮</h2>
                 {finishedIds.length > 0 && (
                   <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">
-                    {finishedIds.length}/3 played 🎉
+                    {finishedIds.length}/5 played 🎉
                   </span>
                 )}
               </div>
@@ -666,7 +948,7 @@ export function ReliefGames({ onComplete, userName }) {
         </div>
 
         {/* Attractive Game Selector Tabs */}
-        <div className="mt-5 grid gap-2.5 sm:grid-cols-3">
+        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
           {GAME_TABS.map((tab) => {
             const active = activeTab === tab.id;
             const completed = finishedIds.includes(tab.itemId);
@@ -703,6 +985,12 @@ export function ReliefGames({ onComplete, userName }) {
           )}
           {activeTab === "memory" && (
             <CalmMemoryGame onComplete={handleComplete} soundOn={soundOn} userName={userName} onNext={goNext} />
+          )}
+          {activeTab === "math" && (
+            <CalmMathSparkGame onComplete={handleComplete} soundOn={soundOn} userName={userName} onNext={goNext} />
+          )}
+          {activeTab === "stroop" && (
+            <StroopColorGame onComplete={handleComplete} soundOn={soundOn} userName={userName} onNext={goNext} />
           )}
         </div>
       </div>
