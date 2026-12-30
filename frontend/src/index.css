@@ -50,14 +50,47 @@
   100% { transform: scale(0.76); opacity: 0.72; }
 }
 
+@keyframes mm-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes mm-pop-in {
+  0% { transform: scale(0.88); opacity: 0; }
+  70% { transform: scale(1.03); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes mm-confetti-fall {
+  0% { transform: translateY(-10px) rotate(0deg); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateY(72px) rotate(22deg); opacity: 0; }
+}
+
+.mm-float {
+  animation: mm-float 3.2s ease-in-out infinite;
+}
+
+.mm-pop-in {
+  animation: mm-pop-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mm-confetti-piece {
+  animation: mm-confetti-fall 2.2s ease-in-out infinite;
+}
+
 .mm-breath-ring {
   transition: transform 4s ease-in-out, opacity 1s ease-in-out, box-shadow 1s ease-in-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mm-breath-ring {
+  .mm-breath-ring,
+  .mm-float,
+  .mm-pop-in,
+  .mm-confetti-piece {
     transition: none !important;
-    transform: scale(1) !important;
+    animation: none !important;
+    transform: none !important;
   }
 }
 

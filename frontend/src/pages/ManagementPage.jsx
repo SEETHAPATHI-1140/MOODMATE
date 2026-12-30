@@ -5,8 +5,10 @@ import { api } from "../api/client.js";
 import { BreathingTimer } from "../components/BreathingTimer.jsx";
 import { EmotionBadge } from "../components/EmotionBadge.jsx";
 import { ReliefGames } from "../components/ReliefGames.jsx";
+import { useAuth } from "../context/AuthContext.jsx";
 
 export default function ManagementPage() {
+  const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const preferredId = searchParams.get("activity") || "";
   const [activities, setActivities] = useState([]);
@@ -101,7 +103,7 @@ export default function ManagementPage() {
         ))}
       </div>
 
-      {showGames && <ReliefGames onComplete={markDone} />}
+      {showGames && <ReliefGames onComplete={markDone} userName={user?.name} />}
 
       {visible.length > 0 && (
       <div className="grid gap-5 lg:grid-cols-2">
