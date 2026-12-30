@@ -30,6 +30,14 @@ class ResetPasswordRequest(BaseModel):
 class ProfileUpdateRequest(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=80)
     preferred_theme: Literal["light", "dark"] | None = None
+    date_of_birth: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    age: int | None = Field(default=None, ge=10, le=99)
+    gender: str | None = Field(default=None, max_length=32)
+    education_level: str | None = Field(default=None, max_length=48)
+    institution: str | None = Field(default=None, max_length=120)
+    department_or_grade: str | None = Field(default=None, max_length=80)
+    primary_goal: str | None = Field(default=None, max_length=160)
+    profile_completed: bool | None = None
 
 
 class UserResponse(BaseModel):
@@ -43,6 +51,14 @@ class UserResponse(BaseModel):
     current_streak: int
     longest_streak: int
     preferred_theme: str
+    date_of_birth: str | None = None
+    age: int | None = None
+    gender: str | None = None
+    education_level: str | None = None
+    institution: str | None = None
+    department_or_grade: str | None = None
+    primary_goal: str | None = None
+    profile_completed: bool = False
     created_at: datetime
 
 

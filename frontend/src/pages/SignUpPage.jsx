@@ -27,7 +27,7 @@ export default function SignUpPage() {
     setBusy(true);
     try {
       await register(name.trim(), email.trim(), password);
-      navigate("/dashboard");
+      navigate("/complete-profile");
     } catch (err) {
       setError(err.message || "Could not create account.");
     } finally {

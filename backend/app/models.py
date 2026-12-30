@@ -25,6 +25,15 @@ class User(Base):
     longest_streak: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     last_activity_date: Mapped[str | None] = mapped_column(String(10), nullable=True)  # YYYY-MM-DD
     preferred_theme: Mapped[str] = mapped_column(String(16), default="light", nullable=False)
+    # Optional student profile details (nullable for safe upgrade of existing accounts)
+    date_of_birth: Mapped[str | None] = mapped_column(String(10), nullable=True)  # YYYY-MM-DD
+    age: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    gender: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    education_level: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    institution: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    department_or_grade: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    primary_goal: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    profile_completed: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
     predictions: Mapped[list[EmotionPrediction]] = relationship(

@@ -97,6 +97,20 @@ export default function DashboardPage() {
         </div>
       )}
 
+      {user && !user.profile_completed && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-200 bg-sky-50/80 px-4 py-3 text-xs text-sky-900 dark:border-sky-800/70 dark:bg-sky-950/40 dark:text-sky-200">
+          <span>
+            <strong>Finish your student profile:</strong> Add your date of birth, age, and school/college details to personalize MoodMate.
+          </span>
+          <Link
+            to="/complete-profile"
+            className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-3 py-1.5 font-bold text-white hover:bg-sky-700"
+          >
+            Complete Profile <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      )}
+
       {/* Quick Emotion Check & Reply */}
       <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">

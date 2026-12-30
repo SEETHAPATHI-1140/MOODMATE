@@ -5,12 +5,13 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.audio_service import audio_service
 from app.config import settings
-from app.database import Base, engine
+from app.database import Base, engine, ensure_user_profile_columns
 from app.ml_service import ml_service
 from app.routers import audio, auth, emotions, journal, learning, management, progress
 
-# Create database tables cleanly on startup (Alembic recommended for multi-env prod migrations)
+# Create database tables cleanly and add new profile columns safely for existing DBs
 Base.metadata.create_all(bind=engine)
+ensure_user_profile_columns()
 
 app = FastAPI(
     title="MoodMate API",

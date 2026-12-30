@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
@@ -124,6 +124,20 @@ def get_me(current_user: User = Depends(get_current_user)) -> UserResponse:
     return UserResponse.model_validate(current_user)
 
 
+def _calculate_age_from_dob(dob_str: str) -> int:
+    try:
+        dob = date.fromisoformat(dob_str)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid date of birth format (expected YYYY-MM-DD).") from exc
+    today = date.today()
+    if dob > today:
+        raise HTTPException(status_code=400, detail="Date of birth cannot be in the future.")
+    computed = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+    if computed < 10 or computed > 99:
+        raise HTTPException(status_code=400, detail="Please enter a valid date of birth (ages 10–99).")
+    return computed
+
+
 @router.put("/me", response_model=UserResponse)
 def update_me(
     payload: ProfileUpdateRequest,
@@ -134,6 +148,29 @@ def update_me(
         current_user.name = payload.name.strip()
     if payload.preferred_theme is not None:
         current_user.preferred_theme = payload.preferred_theme
+    if payload.date_of_birth is not None:
+        dob_clean = payload.date_of_birth.strip()
+        current_user.date_of_birth = dob_clean
+        current_user.age = _calculate_age_from_dob(dob_clean)
+    elif payload.age is not None:
+        current_user.age = payload.age
+    if payload.gender is not None:
+        current_user.gender = payload.gender.strip() or None
+    if payload.education_level is not None:
+        current_user.education_level = payload.education_level.strip() or None
+    if payload.institution is not None:
+        current_user.institution = payload.institution.strip() or None
+    if payload.department_or_grade is not None:
+        current_user.department_or_grade = payload.department_or_grade.strip() or None
+    if payload.primary_goal is not None:
+        current_user.primary_goal = payload.primary_goal.strip() or None
+    if payload.profile_completed is not None:
+        current_user.profile_completed = 1 if payload.profile_completed else 0
+    elif any(
+        val is not None
+        for val in (payload.date_of_birth, payload.age, payload.education_level, payload.institution)
+    ):
+        current_user.profile_completed = 1
     db.commit()
     db.refresh(current_user)
     return UserResponse.model_validate(current_user)

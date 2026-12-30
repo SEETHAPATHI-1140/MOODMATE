@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Generator
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.config import settings
@@ -33,3 +33,26 @@ def get_db() -> Generator[Session, None, None]:
         yield db
     finally:
         db.close()
+
+
+def ensure_user_profile_columns() -> None:
+    """Safely adds student profile columns to existing SQLite/PostgreSQL users tables."""
+    new_columns = [
+        ("date_of_birth", "VARCHAR(10)"),
+        ("age", "INTEGER"),
+        ("gender", "VARCHAR(32)"),
+        ("education_level", "VARCHAR(48)"),
+        ("institution", "VARCHAR(120)"),
+        ("department_or_grade", "VARCHAR(80)"),
+        ("primary_goal", "VARCHAR(160)"),
+        ("profile_completed", "INTEGER DEFAULT 0 NOT NULL"),
+    ]
+    inspector = inspect(engine)
+    if "users" not in inspector.get_table_names():
+        return
+    existing = {col["name"] for col in inspector.get_columns("users")}
+    with engine.begin() as conn:
+        for col_name, col_type in new_columns:
+            if col_name in existing:
+                continue
+            conn.execute(text(f"ALTER TABLE users ADD COLUMN {col_name} {col_type}"))

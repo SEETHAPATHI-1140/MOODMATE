@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Download, Moon, Save, Sparkles, Sun, Trash2 } from "lucide-react";
 import { api } from "../api/client.js";
 import { ConfirmDialog } from "../components/ConfirmDialog.jsx";
+import { StudentProfileFields } from "../components/StudentProfileFields.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useTheme } from "../context/ThemeContext.jsx";
 
@@ -12,10 +13,33 @@ export default function SettingsPage() {
   const navigate = useNavigate();
 
   const [name, setName] = useState(user?.name || "");
+  const [profileValues, setProfileValues] = useState({
+    date_of_birth: user?.date_of_birth || "",
+    age: user?.age ? String(user.age) : "",
+    gender: user?.gender || "",
+    education_level: user?.education_level || "",
+    institution: user?.institution || "",
+    department_or_grade: user?.department_or_grade || "",
+    primary_goal: user?.primary_goal || "",
+  });
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [sampleBusy, setSampleBusy] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    setName(user.name || "");
+    setProfileValues({
+      date_of_birth: user.date_of_birth || "",
+      age: user.age ? String(user.age) : "",
+      gender: user.gender || "",
+      education_level: user.education_level || "",
+      institution: user.institution || "",
+      department_or_grade: user.department_or_grade || "",
+      primary_goal: user.primary_goal || "",
+    });
+  }, [user]);
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -25,9 +49,17 @@ export default function SettingsPage() {
       const updated = await api.put("/api/auth/me", {
         name: name.trim(),
         preferred_theme: theme,
+        date_of_birth: profileValues.date_of_birth || null,
+        age: profileValues.age ? Number(profileValues.age) : null,
+        gender: profileValues.gender || "",
+        education_level: profileValues.education_level || "",
+        institution: profileValues.institution || "",
+        department_or_grade: profileValues.department_or_grade || "",
+        primary_goal: profileValues.primary_goal || "",
+        profile_completed: Boolean(profileValues.date_of_birth || profileValues.education_level),
       });
       setUser(updated);
-      setMessage("Profile settings saved.");
+      setMessage("Profile details saved.");
     } catch (err) {
       setError(err.message || "Could not update settings.");
     }
@@ -135,6 +167,19 @@ export default function SettingsPage() {
               className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-400"
             />
           </div>
+
+          <div className="border-t border-slate-100 pt-4 dark:border-slate-800">
+            <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Student Details
+            </h3>
+            <StudentProfileFields
+              values={profileValues}
+              onChange={setProfileValues}
+              required={false}
+              idPrefix="settings"
+            />
+          </div>
+
           <button
             type="submit"
             className="inline-flex items-center gap-2 rounded-xl bg-sky-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-sky-700"

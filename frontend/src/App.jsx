@@ -4,6 +4,7 @@ import { Layout } from "./components/Layout.jsx";
 import { useAuth } from "./context/AuthContext.jsx";
 
 const AboutPage = lazy(() => import("./pages/AboutPage.jsx"));
+const CompleteProfilePage = lazy(() => import("./pages/CompleteProfilePage.jsx"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage.jsx"));
 const EmotionDetectPage = lazy(() => import("./pages/EmotionDetectPage.jsx"));
 const JournalPage = lazy(() => import("./pages/JournalPage.jsx"));
@@ -42,6 +43,14 @@ export default function App() {
         <Route path="/signup" element={<SignUpPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/about-public" element={<AboutPage isPublic />} />
+        <Route
+          path="/complete-profile"
+          element={
+            <ProtectedRoute>
+              <CompleteProfilePage />
+            </ProtectedRoute>
+          }
+        />
 
         <Route
           element={

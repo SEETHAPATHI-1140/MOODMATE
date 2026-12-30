@@ -23,8 +23,8 @@ export default function LoginPage() {
     setMessage("");
     setBusy(true);
     try {
-      await login(email.trim(), password);
-      navigate("/dashboard");
+      const loggedInUser = await login(email.trim(), password);
+      navigate(loggedInUser?.profile_completed ? "/dashboard" : "/complete-profile");
     } catch (err) {
       setError(err.message || "Could not sign in.");
     } finally {

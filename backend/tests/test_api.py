@@ -77,10 +77,31 @@ def test_auth_register_login_forgot_reset_and_delete(client: TestClient):
     re_login = client.post("/api/auth/login", json={"email": "rahul@example.edu", "password": "NewStrongPassword99!"})
     assert re_login.status_code == 200
 
+    # Complete student profile & verify auto-calculated age from DOB
+    prof = client.put(
+        "/api/auth/me",
+        headers=auth_headers(token),
+        json={
+            "date_of_birth": "2006-05-15",
+            "gender": "Male",
+            "education_level": "College / Undergraduate (UG)",
+            "institution": "RMK Engineering College",
+            "department_or_grade": "B.Tech AI&DS — 1st Year",
+            "primary_goal": "Manage exam & study stress",
+            "profile_completed": True,
+        },
+    )
+    assert prof.status_code == 200, prof.text
+    prof_data = prof.json()
+    assert prof_data["profile_completed"] is True
+    assert prof_data["age"] >= 19
+    assert prof_data["institution"] == "RMK Engineering College"
+
     # Export and delete
     exp = client.get("/api/auth/me/export", headers=auth_headers(token))
     assert exp.status_code == 200
     assert exp.json()["user"]["email"] == "rahul@example.edu"
+    assert exp.json()["user"]["date_of_birth"] == "2006-05-15"
 
     delete = client.delete("/api/auth/me", headers=auth_headers(token))
     assert delete.status_code == 200
