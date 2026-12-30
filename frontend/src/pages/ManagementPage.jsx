@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { CheckCircle2, Clock, HeartHandshake, Info, Sparkles } from "lucide-react";
+import { CheckCircle2, Clock, Gamepad2, HeartHandshake, Info, Sparkles } from "lucide-react";
 import { api } from "../api/client.js";
 import { BreathingTimer } from "../components/BreathingTimer.jsx";
 import { EmotionBadge } from "../components/EmotionBadge.jsx";
+import { ReliefGames } from "../components/ReliefGames.jsx";
 
 export default function ManagementPage() {
   const [searchParams] = useSearchParams();
@@ -13,15 +14,15 @@ export default function ManagementPage() {
   const [filter, setFilter] = useState("All");
   const [toast, setToast] = useState("");
 
-  const loadActivities = async () => {
+  const loadActivities = useCallback(async () => {
     const res = await api.get("/api/management/activities");
     setActivities(res.activities);
     setDisclaimer(res.disclaimer);
-  };
+  }, []);
 
   useEffect(() => {
     loadActivities();
-  }, []);
+  }, [loadActivities]);
 
   useEffect(() => {
     if (!preferredId || activities.length === 0) return;
@@ -33,22 +34,31 @@ export default function ManagementPage() {
     return () => window.clearTimeout(timer);
   }, [preferredId, activities]);
 
-  const markDone = async (id, title) => {
-    const res = await api.post("/api/learning/complete", {
-      activity_type: "management",
-      item_id: id,
-    });
-    if (res.already_completed) {
-      setToast(`Great job revisiting "${title}"!`);
-    } else {
-      setToast(`+${res.points_awarded} points for practising "${title}".`);
-      await loadActivities();
-    }
-    setTimeout(() => setToast(""), 4000);
-  };
+  const markDone = useCallback(
+    async (id, title) => {
+      const res = await api.post("/api/learning/complete", {
+        activity_type: "management",
+        item_id: id,
+      });
+      if (res.already_completed) {
+        setToast(`Great job revisiting "${title}"!`);
+      } else {
+        setToast(`+${res.points_awarded} points for practising "${title}".`);
+        await loadActivities();
+      }
+      setTimeout(() => setToast(""), 4000);
+    },
+    [loadActivities]
+  );
 
-  const categories = ["All", ...new Set(activities.map((a) => a.category))];
-  const visible = filter === "All" ? activities : activities.filter((a) => a.category === filter);
+  const categories = ["All", "Games", ...new Set(activities.map((a) => a.category))];
+  const visible =
+    filter === "All"
+      ? activities
+      : filter === "Games"
+        ? []
+        : activities.filter((a) => a.category === filter);
+  const showGames = filter === "All" || filter === "Games";
 
   return (
     <div className="space-y-6">
@@ -79,17 +89,21 @@ export default function ManagementPage() {
             key={cat}
             type="button"
             onClick={() => setFilter(cat)}
-            className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
               filter === cat
                 ? "border-sky-600 bg-sky-600 text-white"
                 : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
             }`}
           >
-            {cat}
+            {cat === "Games" && <Gamepad2 className="h-3.5 w-3.5" />}
+            {cat === "Games" ? "Relief Games" : cat}
           </button>
         ))}
       </div>
 
+      {showGames && <ReliefGames onComplete={markDone} />}
+
+      {visible.length > 0 && (
       <div className="grid gap-5 lg:grid-cols-2">
         {visible.map((act) => {
           const isPreferred = preferredId === act.id;
@@ -165,6 +179,7 @@ export default function ManagementPage() {
           );
         })}
       </div>
+      )}
     </div>
   );
 }
