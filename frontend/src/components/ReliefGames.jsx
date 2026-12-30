@@ -305,9 +305,9 @@ function BubblePopGame({ onComplete, soundOn, userName, onNext }) {
 }
 
 const SPEED_MODES = [
-  { id: "relaxed", label: "🐢 Relaxed", ms: 2600 },
-  { id: "steady", label: "🚶 Steady", ms: 1900 },
-  { id: "brisk", label: "🏃 Brisk", ms: 1400 },
+  { id: "relaxed", label: "🐢 Relaxed", ms: 1950 },
+  { id: "steady", label: "🚶 Steady", ms: 1500 },
+  { id: "brisk", label: "🏃 Brisk", ms: 1100 },
 ];
 
 function ColorFocusGame({ onComplete, soundOn, userName, onNext }) {
@@ -853,7 +853,7 @@ function StroopColorGame({ onComplete, soundOn, userName, onNext }) {
           title={`Super focus, ${first}! Your brain is wide awake! ✨`}
           subtitle="You just beat a classic attention puzzle—that breaks rumination fast and boosts mental agility! Keep smiling! 😄💫"
           statText="6 / 6 ink colors spotted accurately 🎯"
-          nextLabel="Play Bubble Pop Calm 🫧"
+          nextLabel="Try Cheeky Button 😈"
           onReplay={reset}
           onNext={onNext}
         />
@@ -884,12 +884,421 @@ function StroopColorGame({ onComplete, soundOn, userName, onNext }) {
   );
 }
 
+const CHEEKY_SPOTS = [
+  { top: "14%", left: "12%" },
+  { top: "16%", left: "66%" },
+  { top: "64%", left: "14%" },
+  { top: "62%", left: "64%" },
+  { top: "40%", left: "38%" },
+  { top: "24%", left: "40%" },
+  { top: "66%", left: "40%" },
+];
+
+const CHEEKY_TAUNTS = [
+  "Nope! Too slow! 😜",
+  "Whoa! Missed me by a mile! 😂",
+  "Almost! Even Monday mornings catch faster! ⏰",
+  "Okay I'm tired now… SIKE! 🏃💨",
+  "One more try, superstar… haha gotcha! 😆",
+];
+
+function CheekyButtonGame({ onComplete, soundOn, userName, onNext }) {
+  const MAX_DODGES = 5;
+  const [dodges, setDodges] = useState(0);
+  const [spotIdx, setSpotIdx] = useState(4);
+  const [taunt, setTaunt] = useState("Think you can tap the Free Happiness button? Go ahead! 😈");
+  const [caught, setCaught] = useState(false);
+  const first = userName ? userName.split(" ")[0] : "Legend";
+  const dizzy = dodges >= MAX_DODGES;
+
+  const dodge = () => {
+    if (dizzy || caught) return;
+    playSoftPop(soundOn);
+    const nextDodges = dodges + 1;
+    setDodges(nextDodges);
+    setSpotIdx((prev) => {
+      let next = Math.floor(Math.random() * CHEEKY_SPOTS.length);
+      if (next === prev) next = (next + 2) % CHEEKY_SPOTS.length;
+      return next;
+    });
+    if (nextDodges >= MAX_DODGES) {
+      setTaunt("😵‍💫 Okay okay! I'm dizzy… you can tap me now! 🏳️");
+    } else {
+      setTaunt(CHEEKY_TAUNTS[(nextDodges - 1) % CHEEKY_TAUNTS.length]);
+    }
+  };
+
+  const handleClick = () => {
+    if (dizzy) {
+      setCaught(true);
+      playCelebrationChime(soundOn);
+      onComplete("game-cheeky-button", "Catch the Cheeky Button");
+    } else {
+      dodge();
+    }
+  };
+
+  const reset = () => {
+    setDodges(0);
+    setSpotIdx(4);
+    setCaught(false);
+    setTaunt("Think you can tap the Free Happiness button? Go ahead! 😈");
+  };
+
+  const pos = dizzy ? { top: "40%", left: "50%" } : CHEEKY_SPOTS[spotIdx];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-base font-extrabold">😈 Catch the Cheeky Button</h3>
+          <p className="text-xs text-slate-600 dark:text-slate-300">
+            Playful mini-troll! It loves dodging—but tire it out (5 hops) and claim victory! 😂
+          </p>
+        </div>
+        <div className="flex items-center gap-2 text-xs font-bold">
+          <span className="rounded-full bg-orange-100 px-3 py-1 text-orange-800 dark:bg-orange-950/70 dark:text-orange-300">
+            Dodges: {dodges} / {MAX_DODGES}
+          </span>
+          <button
+            type="button"
+            onClick={reset}
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          >
+            <RotateCcw className="h-3.5 w-3.5" /> Reset
+          </button>
+        </div>
+      </div>
+
+      {caught ? (
+        <CelebrationCard
+          emojiRow="😂🏆🎉😈✨"
+          title={`GOTCHA! You finally caught it, ${first}! 🤣`}
+          subtitle="Hope that cheeky little button cracked a smile! Laughing at silly moments instantly drops stress hormones. You win! 🥳💛"
+          statText="Cheeky button officially defeated after 5 dodges 🏳️😄"
+          nextLabel="Try Sequence Glow 🌈"
+          onReplay={reset}
+          onNext={onNext}
+        />
+      ) : (
+        <div className="space-y-3">
+          <p className="rounded-2xl bg-orange-50 px-4 py-2.5 text-center text-xs font-bold text-orange-800 dark:bg-orange-950/40 dark:text-orange-200">
+            {taunt}
+          </p>
+          <div className="relative h-64 w-full overflow-hidden rounded-3xl border border-orange-200/80 bg-gradient-to-br from-amber-50 via-rose-50/40 to-sky-50/70 shadow-inner dark:border-slate-700 dark:from-slate-800/90 dark:via-slate-900 dark:to-rose-950/25">
+            <button
+              type="button"
+              onMouseEnter={() => {
+                if (!dizzy && window.matchMedia("(pointer: fine)").matches) dodge();
+              }}
+              onClick={handleClick}
+              style={{
+                top: pos.top,
+                left: pos.left,
+                transform: dizzy ? "translate(-50%, 0)" : "translate(0, 0)",
+              }}
+              className={`absolute cursor-pointer rounded-2xl px-4 py-3 text-xs font-extrabold text-white shadow-lg transition-all duration-200 sm:text-sm ${
+                dizzy
+                  ? "animate-bounce bg-gradient-to-r from-emerald-500 to-sky-500 ring-4 ring-emerald-200"
+                  : "bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500 hover:scale-105"
+              }`}
+            >
+              {dizzy ? "Okay, Tap Me! 😵‍💫" : "Tap for Joy! 🎁"}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const SEQ_PADS = [
+  { id: 0, label: "Sun", emoji: "☀️", freq: 392.0, off: "bg-amber-200/80 dark:bg-amber-900/50", on: "bg-amber-400 scale-105 ring-4 ring-amber-200 shadow-xl" },
+  { id: 1, label: "Sky", emoji: "💧", freq: 493.88, off: "bg-sky-200/80 dark:bg-sky-900/50", on: "bg-sky-400 scale-105 ring-4 ring-sky-200 shadow-xl" },
+  { id: 2, label: "Mint", emoji: "🍃", freq: 587.33, off: "bg-emerald-200/80 dark:bg-emerald-900/50", on: "bg-emerald-400 scale-105 ring-4 ring-emerald-200 shadow-xl" },
+  { id: 3, label: "Bloom", emoji: "🌸", freq: 659.25, off: "bg-pink-200/80 dark:bg-pink-900/50", on: "bg-pink-400 scale-105 ring-4 ring-pink-200 shadow-xl" },
+];
+
+function playTone(freq, enabled) {
+  if (!enabled || typeof window === "undefined") return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(0.09, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.27);
+    window.setTimeout(() => ctx.close().catch(() => {}), 350);
+  } catch {
+    // Ignore audio errors
+  }
+}
+
+function SequenceGlowGame({ onComplete, soundOn, userName, onNext }) {
+  const TARGET_LEVELS = 4; // lengths 2, 3, 4, 5
+  const [sequence, setSequence] = useState([]);
+  const [userStep, setUserStep] = useState(0);
+  const [litPad, setLitPad] = useState(null);
+  const [phase, setPhase] = useState("idle"); // idle | showing | input | won
+  const [level, setLevel] = useState(0);
+  const [message, setMessage] = useState("Watch the glowing pattern, then repeat it back! 🌈");
+  const timersRef = useRef([]);
+  const first = userName ? userName.split(" ")[0] : "Maestro";
+
+  const clearTimers = () => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+  };
+
+  useEffect(() => clearTimers, []);
+
+  const playSequence = (seq) => {
+    clearTimers();
+    setPhase("showing");
+    setUserStep(0);
+    setMessage("Watch closely… 👀");
+    seq.forEach((padId, i) => {
+      const tOn = window.setTimeout(() => {
+        setLitPad(padId);
+        playTone(SEQ_PADS[padId].freq, soundOn);
+      }, 450 + i * 680);
+      const tOff = window.setTimeout(() => {
+        setLitPad(null);
+      }, 450 + i * 680 + 420);
+      timersRef.current.push(tOn, tOff);
+    });
+    const tDone = window.setTimeout(() => {
+      setPhase("input");
+      setMessage("Your turn! Tap the same pattern ✨");
+    }, 450 + seq.length * 680 + 120);
+    timersRef.current.push(tDone);
+  };
+
+  const startGame = () => {
+    const seq = [
+      Math.floor(Math.random() * 4),
+      Math.floor(Math.random() * 4),
+    ];
+    setSequence(seq);
+    setLevel(1);
+    playSequence(seq);
+  };
+
+  const handlePad = (padId) => {
+    if (phase !== "input") return;
+    setLitPad(padId);
+    playTone(SEQ_PADS[padId].freq, soundOn);
+    window.setTimeout(() => setLitPad(null), 190);
+
+    if (sequence[userStep] === padId) {
+      if (userStep + 1 === sequence.length) {
+        if (level >= TARGET_LEVELS) {
+          setPhase("won");
+          playCelebrationChime(soundOn);
+          onComplete("game-sequence-glow", "Sequence Glow");
+        } else {
+          const nextSeq = [...sequence, Math.floor(Math.random() * 4)];
+          setSequence(nextSeq);
+          setLevel((lv) => lv + 1);
+          setMessage("Awesome memory! Next level… 🎉");
+          const t = window.setTimeout(() => playSequence(nextSeq), 700);
+          timersRef.current.push(t);
+        }
+      } else {
+        setUserStep((s) => s + 1);
+      }
+    } else {
+      setMessage("Oops, close one! Let me replay the pattern for you 😊");
+      const t = window.setTimeout(() => playSequence(sequence), 650);
+      timersRef.current.push(t);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-base font-extrabold">🌈 Sequence Glow</h3>
+          <p className="text-xs text-slate-600 dark:text-slate-300">
+            Follow the glowing musical pads across 4 quick levels to boost working memory!
+          </p>
+        </div>
+        <div className="flex items-center gap-2 text-xs font-bold">
+          <span className="rounded-full bg-indigo-100 px-3 py-1 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300">
+            Level: {level} / {TARGET_LEVELS}
+          </span>
+          {phase !== "idle" && (
+            <button
+              type="button"
+              onClick={startGame}
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> Restart
+            </button>
+          )}
+        </div>
+      </div>
+
+      {phase === "won" ? (
+        <CelebrationCard
+          emojiRow="🌈🎵🧠🏆✨"
+          title={`Incredible memory, ${first}! All 4 levels cleared! 🌟`}
+          subtitle="You held a 5-note sequence cleanly—your working memory and focus are firing strong today! Bravo! 👏😄"
+          statText="4 / 4 glowing musical levels mastered 🎶"
+          nextLabel="Try Emoji Odd-One-Out 🧩"
+          onReplay={startGame}
+          onNext={onNext}
+        />
+      ) : (
+        <div className="rounded-3xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/70 via-white to-sky-50/70 p-5 text-center shadow-inner dark:border-slate-700 dark:from-slate-800/90 dark:via-slate-900 dark:to-indigo-950/30">
+          <div className="mb-4 flex flex-wrap items-center justify-center gap-3">
+            <span className="rounded-full bg-white/90 px-4 py-1.5 text-xs font-bold text-indigo-800 shadow-xs dark:bg-slate-800 dark:text-indigo-200">
+              {message}
+            </span>
+            {phase === "idle" && (
+              <button
+                type="button"
+                onClick={startGame}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:opacity-95"
+              >
+                <Play className="h-3.5 w-3.5" /> Start Pattern 🎵
+              </button>
+            )}
+          </div>
+          <div className="mx-auto grid max-w-xs grid-cols-2 gap-4">
+            {SEQ_PADS.map((pad) => (
+              <button
+                key={pad.id}
+                type="button"
+                disabled={phase !== "input"}
+                onClick={() => handlePad(pad.id)}
+                className={`flex h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-3xl text-xs font-extrabold text-slate-900 transition-all duration-150 disabled:cursor-default ${
+                  litPad === pad.id ? pad.on : pad.off
+                }`}
+              >
+                <span className="text-3xl" aria-hidden="true">{pad.emoji}</span>
+                <span>{pad.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const ODD_ROUNDS = [
+  { normal: "😊", odd: "😉", hint: "One smiley is winking!" },
+  { normal: "🐱", odd: "🐯", hint: "One cat got stripes!" },
+  { normal: "🌻", odd: "🌼", hint: "One flower has white petals!" },
+  { normal: "🍩", odd: "🍪", hint: "One snack has chocolate chips!" },
+  { normal: "🐻", odd: "🐨", hint: "One bear is secretly a koala!" },
+];
+
+function OddEmojiGame({ onComplete, soundOn, userName, onNext }) {
+  const [roundIdx, setRoundIdx] = useState(0);
+  const [oddPos, setOddPos] = useState(() => Math.floor(Math.random() * 16));
+  const [feedback, setFeedback] = useState("Spot the sneaky imposter emoji! 🔍");
+  const [done, setDone] = useState(false);
+  const first = userName ? userName.split(" ")[0] : "Detective";
+  const round = ODD_ROUNDS[roundIdx];
+
+  const pickCell = (idx) => {
+    if (done) return;
+    if (idx === oddPos) {
+      playSoftPop(soundOn);
+      if (roundIdx + 1 >= ODD_ROUNDS.length) {
+        setDone(true);
+        playCelebrationChime(soundOn);
+        onComplete("game-odd-emoji", "Emoji Odd-One-Out");
+      } else {
+        setRoundIdx((r) => r + 1);
+        setOddPos(Math.floor(Math.random() * 16));
+        setFeedback("Sharp eyes! Found it! On to the next one ✨");
+      }
+    } else {
+      setFeedback(`Not quite! Hint: ${round.hint} 😄`);
+    }
+  };
+
+  const reset = () => {
+    setRoundIdx(0);
+    setOddPos(Math.floor(Math.random() * 16));
+    setFeedback("Spot the sneaky imposter emoji! 🔍");
+    setDone(false);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-base font-extrabold">🧩 Emoji Odd-One-Out</h3>
+          <p className="text-xs text-slate-600 dark:text-slate-300">
+            Find the sneaky emoji hiding in the crowd—instant smile + sharp visual focus!
+          </p>
+        </div>
+        <div className="flex items-center gap-2 text-xs font-bold">
+          <span className="rounded-full bg-emerald-100 px-3 py-1 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+            Round: {done ? ODD_ROUNDS.length : roundIdx + 1} / {ODD_ROUNDS.length}
+          </span>
+          <button
+            type="button"
+            onClick={reset}
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          >
+            <RotateCcw className="h-3.5 w-3.5" /> Reset
+          </button>
+        </div>
+      </div>
+
+      {done ? (
+        <CelebrationCard
+          emojiRow="🔍🧩🎉😎🌟"
+          title={`Eagle eyes, ${first}! You spotted every sneaky emoji! 🥳`}
+          subtitle="Playful visual puzzles refresh tired study eyes and spark quick joy. Go take on the rest of your day smiling! 😄💛"
+          statText="5 / 5 imposters caught red-handed! 🎯"
+          nextLabel="Play Bubble Pop Calm 🫧"
+          onReplay={reset}
+          onNext={onNext}
+        />
+      ) : (
+        <div className="rounded-3xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/70 via-white to-amber-50/60 p-5 text-center shadow-inner dark:border-slate-700 dark:from-slate-800/90 dark:via-slate-900 dark:to-emerald-950/25">
+          <p className="mb-4 text-xs font-bold text-slate-700 dark:text-slate-200">{feedback}</p>
+          <div className="mx-auto grid max-w-sm grid-cols-4 gap-2.5">
+            {Array.from({ length: 16 }).map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => pickCell(idx)}
+                className="flex h-16 cursor-pointer items-center justify-center rounded-2xl border border-slate-200/80 bg-white text-3xl shadow-xs transition hover:scale-105 hover:border-emerald-400 active:scale-95 dark:border-slate-700 dark:bg-slate-800"
+                aria-label={`Grid emoji ${idx + 1}`}
+              >
+                {idx === oddPos ? round.odd : round.normal}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 const GAME_TABS = [
   { id: "bubble", emoji: "🫧", label: "Bubble Pop", desc: "Release stress", itemId: "game-bubble-pop" },
-  { id: "reflex", emoji: "⚡", label: "Reflex Tap", desc: "Gentle speed", itemId: "game-color-focus" },
+  { id: "reflex", emoji: "⚡", label: "Reflex Tap", desc: "Snappy speed", itemId: "game-color-focus" },
   { id: "memory", emoji: "🧠", label: "Wellness Match", desc: "Calm memory", itemId: "game-memory-match" },
   { id: "math", emoji: "🔢", label: "Math Spark", desc: "Wake up brain", itemId: "game-math-spark" },
   { id: "stroop", emoji: "🎨", label: "Color Focus", desc: "Sharp focus", itemId: "game-color-word" },
+  { id: "cheeky", emoji: "😈", label: "Cheeky Button", desc: "Smile & laugh", itemId: "game-cheeky-button" },
+  { id: "sequence", emoji: "🌈", label: "Sequence Glow", desc: "Pattern memory", itemId: "game-sequence-glow" },
+  { id: "odd", emoji: "🧩", label: "Odd Emoji", desc: "Spot imposter", itemId: "game-odd-emoji" },
 ];
 
 export function ReliefGames({ onComplete, userName }) {
@@ -903,7 +1312,7 @@ export function ReliefGames({ onComplete, userName }) {
   };
 
   const goNext = () => {
-    const order = ["bubble", "reflex", "memory", "math", "stroop"];
+    const order = ["bubble", "reflex", "memory", "math", "stroop", "cheeky", "sequence", "odd"];
     const nextIdx = (order.indexOf(activeTab) + 1) % order.length;
     setActiveTab(order[nextIdx]);
   };
@@ -927,7 +1336,7 @@ export function ReliefGames({ onComplete, userName }) {
                 <h2 className="text-lg font-extrabold sm:text-xl">Active Relief Mini-Games 🎮</h2>
                 {finishedIds.length > 0 && (
                   <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">
-                    {finishedIds.length}/5 played 🎉
+                    {finishedIds.length}/8 played 🎉
                   </span>
                 )}
               </div>
@@ -948,7 +1357,7 @@ export function ReliefGames({ onComplete, userName }) {
         </div>
 
         {/* Attractive Game Selector Tabs */}
-        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           {GAME_TABS.map((tab) => {
             const active = activeTab === tab.id;
             const completed = finishedIds.includes(tab.itemId);
@@ -991,6 +1400,15 @@ export function ReliefGames({ onComplete, userName }) {
           )}
           {activeTab === "stroop" && (
             <StroopColorGame onComplete={handleComplete} soundOn={soundOn} userName={userName} onNext={goNext} />
+          )}
+          {activeTab === "cheeky" && (
+            <CheekyButtonGame onComplete={handleComplete} soundOn={soundOn} userName={userName} onNext={goNext} />
+          )}
+          {activeTab === "sequence" && (
+            <SequenceGlowGame onComplete={handleComplete} soundOn={soundOn} userName={userName} onNext={goNext} />
+          )}
+          {activeTab === "odd" && (
+            <OddEmojiGame onComplete={handleComplete} soundOn={soundOn} userName={userName} onNext={goNext} />
           )}
         </div>
       </div>
